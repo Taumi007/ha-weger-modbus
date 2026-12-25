@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- The panel with a mock hass; see shot.js. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;font-family:Roboto,Arial,sans-serif;
+--primary-text-color:#212121;--secondary-text-color:#727272;--primary-background-color:#fafafa;--card-background-color:#fff;--divider-color:#e0e0e0;--primary-color:#03a9f4;}
+html.dark body{--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--primary-background-color:#111;--card-background-color:#1c1c1c;--divider-color:#333;color-scheme:dark;}
+weger-modbus-panel{position:fixed;inset:0;}</style></head>
+<body><script type="module">
+const query = new URLSearchParams(location.search);
+document.documentElement.classList.toggle("dark", query.has("dark"));
+const root = "../../custom_components/weger_modbus";
+const data = await (await fetch("data.json")).json();
+const texts = await (await fetch(`${root}/translations/de.json`)).json();
+let icons = {};
+try { icons = await import("./mdi.js"); } catch { /* icons are optional */ }
+customElements.define("ha-icon", class extends HTMLElement {
+  connectedCallback() {
+    const name = "mdi" + this.getAttribute("icon").slice(4).split("-").map((p) => p[0].toUpperCase() + p.slice(1)).join("");
+    if (icons[name] === undefined && Object.keys(icons).length) console.error("no icon", this.getAttribute("icon"));
+    this.innerHTML = `<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="${icons[name] ?? ""}"/></svg>`;
+  }
+});
+await import(`${root}/frontend/weger-modbus-panel.js`);
+const localize = (key) => key.split(".").slice(2).reduce((node, part) => node?.[part], texts) ?? "";
+const key = Object.fromEntries(Object.entries(data.get.systems[0].entities).map(([k, id]) => [id, k.replace(/^zone_\d_/, "")]));
+window.calls = [];
+const system = data.get.systems[0];
+if (query.has("open")) data.states[system.entities.read_only].state = "off";
+if (query.has("idle")) {
+  for (const [k, value] of Object.entries({ supply_airflow: 0, airflow_setpoint: 0, supply_pressure: 0, supply_fan_speed: 0, extract_airflow_zone_2: 0, extract_fan_speed_zone_2: 0, supply_fan: "off", airflow_problem: "off", heating: "off", heating_output: 0, zone_2_zone_mode: "off", zone_2_supply_airflow_setpoint: 0 })) data.states[system.entities[k]].state = String(value);
+}
+// A made-up day: both zones from 9:00, a run that is far too high at the end.
+const day = (id) => {
+  const k = Object.entries(system.entities).find(([, e]) => e === id)[0];
+  const start = Date.now() - 86400000;
+  return Array.from({ length: 288 }, (_, i) => {
+    const on = (i > 60 && i < 130) || (i > 150 && i < 230) || i > 265;
+    const high = i > 265;
+    const mean = {
+      supply_airflow: on ? (high ? 6500 : 3100) + 60 * Math.sin(i) : 0, airflow_setpoint: on ? (high ? 1600 : 3100) : 0, extract_airflow_zone_2: on ? 1580 : 0,
+      supply_pressure: on ? (high ? 48 : 200) + 3 * Math.sin(i) : 0, supply_pressure_setpoint: 200, supply_fan_speed: on ? (high ? 84 : 55) : 0, extract_fan_speed_zone_2: on ? 40 : 0,
+      heating_output: on ? 60 + 20 * Math.sin(i / 20) : 0, zone_1_damper: 61.6, zone_2_damper: 61.6,
+      outdoor_air_temperature: 8 + 5 * Math.sin(i / 45), supply_air_temperature: on ? 24 : 20, extract_air_temperature: 21 + Math.sin(i / 30),
+    }[k];
+    return { start: start + i * 300000, mean };
+  });
+};
+const statistics = (ids) => Object.fromEntries(ids.map((id) => [id, day(id)]));
+const hass = {
+  states: data.states, language: "de", locale: { language: "de" }, dockedSidebar: "docked", user: { is_admin: true },
+  loadBackendTranslation: async () => localize,
+  formatEntityState: (st) => localize(`component.weger_modbus.entity.${st.entity_id.split(".")[0]}.${key[st.entity_id]}.state.${st.state}`)
+    || ({ on: "An", off: "Aus" })[st.state] || st.state,
+  callService: async (domain, service, values, { entity_id: id }) => {
+    calls.push([service, values, id]);
+    const old = window.panel.hass;
+    window.panel.hass = { ...old, states: { ...old.states, [id]: { ...old.states[id], state: String(Object.values(values)[0]) } } };
+  },
+  callWS: async (msg) => (msg.type.endsWith("/get") ? structuredClone(data.get) : query.has("empty") ? {} : statistics(msg.statistic_ids)),
+};
+const el = document.createElement("weger-modbus-panel");
+el.narrow = query.has("narrow");
+el.hass = hass;
+document.body.append(el);
+window.panel = el;
+</script></body></html>

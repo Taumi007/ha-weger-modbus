@@ -1,7 +1,8 @@
-"""Reads the ventilation unit. Nothing here writes."""
+"""Reads the ventilation unit and writes its settings."""
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import timedelta
 import time
@@ -9,6 +10,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from modbus_connection import ModbusError, ModbusUnit
 
@@ -21,12 +23,16 @@ from .catalog import (
     Table,
     decode,
     decode_text,
+    encode,
     plan_blocks,
     total_setpoint,
 )
 from .const import CONF_INTERVAL, DEFAULT_INTERVAL, DOMAIN, LOGGER
 
 TIMEOUT = 5.0
+CONFIRM_DELAYS = (0.2, 0.5, 1.0, 2.0)
+MIN_GAP = 1.0
+"""Kelvin between heating and cooling."""
 
 type WegerConfigEntry = ConfigEntry[WegerCoordinator]
 
@@ -83,6 +89,8 @@ class WegerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.unit = unit
         self.identity: Identity
         self.device_id: str | None = None
+        self.read_only = True
+        self._write_lock = asyncio.Lock()
         self.words: dict[str, int] = {}
         self._blocks = plan_blocks(POINTS.values())
         self._watch = AirflowWatch()
@@ -124,4 +132,78 @@ class WegerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             translation_domain=DOMAIN,
             translation_key="no_answer",
             translation_placeholders={"error": str(err) or type(err).__name__},
+        )
+
+    # ── Writing ─────────────────────────────────────────────────────────────
+    async def async_write(self, key: str, value: float | str) -> None:
+        """Change a setting and wait until the control reports it."""
+        self._check_writable()
+        kind, _, level = key.partition("_")
+        if kind in ("heating", "cooling") and POINTS[key].limits:
+            pair = {
+                name: self.data[f"{name}_{level}"] for name in ("heating", "cooling")
+            } | {kind: float(value)}
+            self._check_gap(pair["heating"], pair["cooling"])
+        async with self._write_lock:
+            await self._async_write(key, value)
+
+    async def async_write_temperatures(
+        self, level: str, heating: float, cooling: float
+    ) -> None:
+        """Change both temperatures of a mode; they never cross in between."""
+        self._check_writable()
+        self._check_gap(heating, cooling)
+        new = [(f"heating_{level}", heating), (f"cooling_{level}", cooling)]
+        if heating >= self.data[f"cooling_{level}"]:
+            new.reverse()
+        async with self._write_lock:
+            for key, value in new:
+                await self._async_write(key, value)
+
+    def _check_writable(self) -> None:
+        if self.read_only:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="read_only"
+            )
+
+    @staticmethod
+    def _check_gap(heating: float, cooling: float) -> None:
+        if cooling - heating < MIN_GAP:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="temperatures_cross"
+            )
+
+    async def _async_write(self, key: str, value: float | str) -> None:
+        point = POINTS[key]
+        try:
+            word = encode(point, value)
+        except ValueError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="invalid_value"
+            ) from err
+        try:
+            # The control stores settings permanently: never write in vain.
+            if not await self._async_holds(point.address, word):
+                LOGGER.info("Writing %s = %s (%s)", key, value, point.address)
+                await self.unit.write_register(point.address, word)
+                await self._async_confirm(point.address, word)
+        except ModbusError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_failed",
+                translation_placeholders={"error": str(err) or type(err).__name__},
+            ) from err
+        self.words[key] = word
+        self.async_set_updated_data({**self.data, key: decode(point, word)})
+
+    async def _async_holds(self, address: int, word: int) -> bool:
+        return await self.unit.read_holding_registers(address, 1) == [word]
+
+    async def _async_confirm(self, address: int, word: int) -> None:
+        for delay in CONFIRM_DELAYS:
+            await asyncio.sleep(delay)
+            if await self._async_holds(address, word):
+                return
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_not_taken"
         )

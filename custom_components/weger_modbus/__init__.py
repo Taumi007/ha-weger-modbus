@@ -10,12 +10,28 @@ from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.typing import ConfigType
 from modbus_connection import ModbusTcpParams
 
-from .const import CONF_UNIT_ID, PLATFORMS
+from .catalog import POINTS
+from .const import CONF_UNIT_ID, DOMAIN, PLATFORMS
 from .coordinator import TIMEOUT, WegerConfigEntry, WegerCoordinator
 from .entity import device_info
+from .panel import async_register_panel, async_unregister_panel
+from .websocket import async_setup_websocket
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the panel's websocket command."""
+    async_setup_websocket(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WegerConfigEntry) -> bool:
@@ -38,8 +54,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: WegerConfigEntry) -> boo
         config_entry_id=entry.entry_id, **device_info(coordinator).as_dict()
     )
     coordinator.device_id = device.id
+    # Up to 0.1.0-beta.1 the settings were sensors.
+    registry = er.async_get(hass)
+    for key, point in POINTS.items():
+        unique_id = f"{coordinator.identity.serial}_{key}"
+        old = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+        if point.writable and old:
+            registry.async_remove(old)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    await async_register_panel(hass)
     return True
 
 
@@ -50,4 +74,8 @@ async def _async_reload(hass: HomeAssistant, entry: WegerConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: WegerConfigEntry) -> bool:
     """Unload a ventilation unit."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    if len(hass.config_entries.async_loaded_entries(DOMAIN)) <= 1:
+        async_unregister_panel(hass)
+    return True

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Weger Lüftung",
-        "description": "Die Anlage wird nur gelesen, nichts wird geschaltet.",
+        "description": "Beim Einrichten wird nur gelesen. Auch danach ist zuerst „Nur lesen“ eingeschaltet.",
         "data": {
           "host": "Adresse der Steuerung",
           "port": "Port",
@@ -49,11 +49,6 @@
       }
     }
   },
-  "device": {
-    "zone": {
-      "name": "Lüftung {zone}"
-    }
-  },
   "entity": {
     "binary_sensor": {
       "supply_fan": {
@@ -70,6 +65,73 @@
       },
       "airflow_problem": {
         "name": "Luftmenge viel zu hoch"
+      }
+    },
+    "climate": {
+      "room_temperature": {
+        "name": "Raumtemperatur"
+      }
+    },
+    "number": {
+      "heating_eco": {
+        "name": "Heizen Eco"
+      },
+      "cooling_eco": {
+        "name": "Kühlen Eco"
+      },
+      "heating_comfort": {
+        "name": "Heizen Comfort"
+      },
+      "cooling_comfort": {
+        "name": "Kühlen Comfort"
+      },
+      "heating_standby": {
+        "name": "Heizen Standby"
+      },
+      "cooling_standby": {
+        "name": "Kühlen Standby"
+      },
+      "supply_airflow_eco": {
+        "name": "Zuluft Eco"
+      },
+      "supply_airflow_comfort": {
+        "name": "Zuluft Comfort"
+      },
+      "supply_airflow_standby": {
+        "name": "Zuluft Standby"
+      },
+      "supply_airflow_night_cooling": {
+        "name": "Zuluft Nachtkühlung"
+      },
+      "extract_airflow_eco": {
+        "name": "Abluft Eco"
+      },
+      "extract_airflow_comfort": {
+        "name": "Abluft Comfort"
+      },
+      "extract_airflow_standby": {
+        "name": "Abluft Standby"
+      },
+      "extract_airflow_night_cooling": {
+        "name": "Abluft Nachtkühlung"
+      }
+    },
+    "select": {
+      "local_mode": {
+        "name": "Vorgabe am Display",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Nachtkühlung",
+          "auto": "Auto"
+        }
+      }
+    },
+    "switch": {
+      "read_only": {
+        "name": "Nur lesen"
       }
     },
     "sensor": {
@@ -169,24 +231,6 @@
       "supply_temperature_max": {
         "name": "Zuluft max."
       },
-      "heating_eco": {
-        "name": "Heizen Eco"
-      },
-      "cooling_eco": {
-        "name": "Kühlen Eco"
-      },
-      "heating_comfort": {
-        "name": "Heizen Comfort"
-      },
-      "cooling_comfort": {
-        "name": "Kühlen Comfort"
-      },
-      "heating_standby": {
-        "name": "Heizen Standby"
-      },
-      "cooling_standby": {
-        "name": "Kühlen Standby"
-      },
       "schedule_mode": {
         "name": "Schaltuhr",
         "state": {
@@ -227,34 +271,25 @@
       },
       "airflow_setpoint": {
         "name": "Luftmenge Zuluft Soll"
-      },
-      "supply_airflow_eco": {
-        "name": "Zuluft Eco"
-      },
-      "extract_airflow_eco": {
-        "name": "Abluft Eco"
-      },
-      "supply_airflow_comfort": {
-        "name": "Zuluft Comfort"
-      },
-      "extract_airflow_comfort": {
-        "name": "Abluft Comfort"
-      },
-      "supply_airflow_standby": {
-        "name": "Zuluft Standby"
-      },
-      "extract_airflow_standby": {
-        "name": "Abluft Standby"
-      },
-      "supply_airflow_night_cooling": {
-        "name": "Zuluft Nachtkühlung"
-      },
-      "extract_airflow_night_cooling": {
-        "name": "Abluft Nachtkühlung"
       }
     }
   },
   "exceptions": {
+    "read_only": {
+      "message": "„Nur lesen“ ist eingeschaltet. Schalte es am Gerät der Anlage aus, um etwas zu ändern."
+    },
+    "temperatures_cross": {
+      "message": "Kühlen muss mindestens 1 °C über Heizen liegen."
+    },
+    "invalid_value": {
+      "message": "Dieser Wert ist nicht erlaubt."
+    },
+    "write_failed": {
+      "message": "Die Anlage hat die Änderung nicht angenommen: {error}"
+    },
+    "write_not_taken": {
+      "message": "Die Anlage meldet den neuen Wert nicht zurück. Bitte am Display prüfen."
+    },
     "no_answer": {
       "message": "Die Anlage antwortet nicht: {error}"
     },

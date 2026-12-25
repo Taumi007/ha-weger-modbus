@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 
 class Table(StrEnum):
@@ -45,6 +46,13 @@ MODES = {
 SOURCES = {9: "panel", 12: "remote_switch"}
 """What decides about a mode, as in the bottom line of the display."""
 
+SELECTABLE = ["auto", "comfort", "eco", "off"]
+"""Modes that may be set. The codes of the others are not proven."""
+
+TEMPERATURE_LIMITS = (15.0, 30.0, 0.5)
+AIRFLOW_LIMITS = (0, 3000, 50)
+"""Minimum, maximum and step of the settings."""
+
 RUNNING_BIT = 0x0008
 
 ZONES = {1: 2000, 2: 2500}
@@ -62,6 +70,15 @@ class Point:
     zone: int | None = None
     enabled: bool = True
     diagnostic: bool = False
+    limits: tuple[float, float, float] | None = None
+    """Set for a number that may be changed."""
+    selectable: bool = False
+    """Set for a mode that may be changed."""
+
+    @property
+    def writable(self) -> bool:
+        """Return whether the value may be changed."""
+        return bool(self.limits or self.selectable)
 
     @property
     def name_key(self) -> str:
@@ -102,20 +119,23 @@ def _unit() -> Iterable[Point]:
         (195, "pressure_night_cooling", Kind.PRESSURE),
         (409, "supply_temperature_min", Kind.TEMPERATURE),
         (410, "supply_temperature_max", Kind.TEMPERATURE),
-        (411, "heating_eco", Kind.TEMPERATURE),
-        (412, "cooling_eco", Kind.TEMPERATURE),
-        (413, "heating_comfort", Kind.TEMPERATURE),
-        (414, "cooling_comfort", Kind.TEMPERATURE),
-        (415, "heating_standby", Kind.TEMPERATURE),
-        (416, "cooling_standby", Kind.TEMPERATURE),
     ):
         yield Point(name, h, address, kind, enabled=False, diagnostic=True)
+    for address, name in (
+        (411, "heating_eco"),
+        (412, "cooling_eco"),
+        (413, "heating_comfort"),
+        (414, "cooling_comfort"),
+        (415, "heating_standby"),
+        (416, "cooling_standby"),
+    ):
+        yield Point(name, h, address, Kind.TEMPERATURE, limits=TEMPERATURE_LIMITS)
 
 
 def _zone(zone: int) -> Iterable[Point]:
     base = ZONES[zone]
 
-    def point(name: str, table: Table, offset: int, kind: Kind, **more: bool) -> Point:
+    def point(name: str, table: Table, offset: int, kind: Kind, **more: Any) -> Point:
         return Point(f"zone_{zone}_{name}", table, base + offset, kind, zone, **more)
 
     i, h = Table.INPUT, Table.HOLDING
@@ -124,7 +144,7 @@ def _zone(zone: int) -> Iterable[Point]:
     yield point("mode_source", i, 83, Kind.SOURCE, diagnostic=True)
     yield point("supply_airflow_setpoint", i, 99, Kind.AIRFLOW)
     yield point("damper", i, 122, Kind.PERCENT)
-    yield point("local_mode", h, 79, Kind.MODE, diagnostic=True)
+    yield point("local_mode", h, 79, Kind.MODE, selectable=True)
     levels = ("eco", "comfort", "standby", "night_cooling")
     for index, level in enumerate(levels):
         yield point(
@@ -132,8 +152,7 @@ def _zone(zone: int) -> Iterable[Point]:
             h,
             99 + 2 * index,
             Kind.AIRFLOW,
-            enabled=False,
-            diagnostic=True,
+            limits=AIRFLOW_LIMITS,
         )
     if zone == 2:  # Zone 1 has 100 here while off: no airflow, unit unknown.
         yield point("extract_airflow_setpoint", i, 101, Kind.AIRFLOW)
@@ -143,8 +162,7 @@ def _zone(zone: int) -> Iterable[Point]:
                 h,
                 109 + 2 * index,
                 Kind.AIRFLOW,
-                enabled=False,
-                diagnostic=True,
+                limits=AIRFLOW_LIMITS,
             )
 
 
@@ -187,6 +205,17 @@ def decode(point: Point, word: int) -> float | int | str | bool | None:
             return bool(word & RUNNING_BIT)
         case _:
             return word
+
+
+def encode(point: Point, value: float | str) -> int:
+    """Return the word for a new value; ValueError if it is not allowed."""
+    if point.selectable:
+        if value not in SELECTABLE:
+            raise ValueError(value)
+        return next(code for code, mode in MODES.items() if mode == value)
+    if not point.limits or not point.limits[0] <= float(value) <= point.limits[1]:
+        raise ValueError(value)
+    return round(float(value) * (10 if point.kind is Kind.TEMPERATURE else 1))
 
 
 VERSION = (1239, 8)

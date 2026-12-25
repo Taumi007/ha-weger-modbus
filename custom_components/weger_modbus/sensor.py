@@ -78,7 +78,7 @@ async def async_setup_entry(
             *(
                 WegerSensor(coordinator, key, KINDS[point.kind], point)
                 for key, point in POINTS.items()
-                if point.kind in KINDS
+                if point.kind in KINDS and not point.writable
             ),
             WegerSensor(coordinator, "airflow_setpoint", KINDS[Kind.AIRFLOW]),
         ]

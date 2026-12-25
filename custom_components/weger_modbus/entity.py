@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .catalog import Point
@@ -19,18 +19,19 @@ def zone_names(coordinator: WegerCoordinator) -> dict[str, str]:
     return {key: options[key] for key in (CONF_ZONE_1, CONF_ZONE_2)}
 
 
-def device_info(coordinator: WegerCoordinator, zone: int | None = None) -> DeviceInfo:
-    """Describe the unit or one of its zones."""
+def zone_info(coordinator: WegerCoordinator, zone: int) -> ChildDeviceInfo:
+    """Describe a zone, a part of the unit."""
+    assert coordinator.device_id
+    return ChildDeviceInfo(
+        identifiers={(DOMAIN, f"{coordinator.identity.serial}_zone_{zone}")},
+        name=zone_names(coordinator)[f"zone_{zone}"],
+        parent_device_id=coordinator.device_id,
+    )
+
+
+def device_info(coordinator: WegerCoordinator) -> DeviceInfo:
+    """Describe the unit."""
     serial = coordinator.identity.serial
-    if zone:
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{serial}_zone_{zone}")},
-            translation_key="zone",
-            translation_placeholders={
-                "zone": zone_names(coordinator)[f"zone_{zone}"],
-            },
-            via_device_id=coordinator.device_id,
-        )
     return DeviceInfo(
         identifiers={(DOMAIN, serial)},
         name=coordinator.config_entry.title,
@@ -55,7 +56,11 @@ class WegerEntity(CoordinatorEntity[WegerCoordinator]):
         self.key = key
         self._attr_unique_id = f"{coordinator.identity.serial}_{key}"
         self._attr_translation_key = point.name_key if point else key
-        self._attr_device_info = device_info(coordinator, point.zone if point else None)
+        self._attr_device_info = (
+            zone_info(coordinator, point.zone)
+            if point and point.zone
+            else device_info(coordinator)
+        )
         if point is None:
             return
         self._attr_entity_registry_enabled_default = point.enabled

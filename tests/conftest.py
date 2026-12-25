@@ -75,7 +75,7 @@ def _custom_integrations(enable_custom_integrations: None) -> None:
 
 @pytest.fixture
 def unit() -> Generator[MockModbusUnit]:
-    """The control; a write would fail the test."""
+    """The control; ``unit.writes`` lists what was written to it."""
     control = MockModbusConnection().for_unit(1)
     control.holding.update(HOLDING)
     control.input.update(OFF)
@@ -87,9 +87,10 @@ def unit() -> Generator[MockModbusUnit]:
         async def __aexit__(self, *args: object) -> None:
             return None
 
-    writes: list[object] = []
-    control.on_write(writes.append)
+    control.writes = []
+    control.on_write(lambda e: control.writes.append((e.address, *e.values)))
     with (
+        patch(f"{PATCH}.coordinator.CONFIRM_DELAYS", (0, 0)),
         patch(f"{PATCH}.async_get_unit", return_value=control),
         patch(
             f"{PATCH}.config_flow.async_get_temporary_unit",
@@ -97,7 +98,6 @@ def unit() -> Generator[MockModbusUnit]:
         ),
     ):
         yield control
-    assert not writes
 
 
 @pytest.fixture

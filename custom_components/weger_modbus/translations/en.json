@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Weger ventilation",
-        "description": "The unit is only read, nothing is switched.",
+        "description": "The setup only reads. Afterwards “Read only” is switched on at first.",
         "data": {
           "host": "Address of the control",
           "port": "Port",
@@ -49,11 +49,6 @@
       }
     }
   },
-  "device": {
-    "zone": {
-      "name": "Ventilation {zone}"
-    }
-  },
   "entity": {
     "binary_sensor": {
       "supply_fan": {
@@ -70,6 +65,73 @@
       },
       "airflow_problem": {
         "name": "Airflow far too high"
+      }
+    },
+    "climate": {
+      "room_temperature": {
+        "name": "Room temperature"
+      }
+    },
+    "number": {
+      "heating_eco": {
+        "name": "Heating eco"
+      },
+      "cooling_eco": {
+        "name": "Cooling eco"
+      },
+      "heating_comfort": {
+        "name": "Heating comfort"
+      },
+      "cooling_comfort": {
+        "name": "Cooling comfort"
+      },
+      "heating_standby": {
+        "name": "Heating standby"
+      },
+      "cooling_standby": {
+        "name": "Cooling standby"
+      },
+      "supply_airflow_eco": {
+        "name": "Supply air eco"
+      },
+      "supply_airflow_comfort": {
+        "name": "Supply air comfort"
+      },
+      "supply_airflow_standby": {
+        "name": "Supply air standby"
+      },
+      "supply_airflow_night_cooling": {
+        "name": "Supply air night cooling"
+      },
+      "extract_airflow_eco": {
+        "name": "Extract air eco"
+      },
+      "extract_airflow_comfort": {
+        "name": "Extract air comfort"
+      },
+      "extract_airflow_standby": {
+        "name": "Extract air standby"
+      },
+      "extract_airflow_night_cooling": {
+        "name": "Extract air night cooling"
+      }
+    },
+    "select": {
+      "local_mode": {
+        "name": "Mode set at the display",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Night cooling",
+          "auto": "Auto"
+        }
+      }
+    },
+    "switch": {
+      "read_only": {
+        "name": "Read only"
       }
     },
     "sensor": {
@@ -169,24 +231,6 @@
       "supply_temperature_max": {
         "name": "Supply air maximum"
       },
-      "heating_eco": {
-        "name": "Heating eco"
-      },
-      "cooling_eco": {
-        "name": "Cooling eco"
-      },
-      "heating_comfort": {
-        "name": "Heating comfort"
-      },
-      "cooling_comfort": {
-        "name": "Cooling comfort"
-      },
-      "heating_standby": {
-        "name": "Heating standby"
-      },
-      "cooling_standby": {
-        "name": "Cooling standby"
-      },
       "schedule_mode": {
         "name": "Schedule",
         "state": {
@@ -227,34 +271,25 @@
       },
       "airflow_setpoint": {
         "name": "Supply airflow setpoint"
-      },
-      "supply_airflow_eco": {
-        "name": "Supply air eco"
-      },
-      "extract_airflow_eco": {
-        "name": "Extract air eco"
-      },
-      "supply_airflow_comfort": {
-        "name": "Supply air comfort"
-      },
-      "extract_airflow_comfort": {
-        "name": "Extract air comfort"
-      },
-      "supply_airflow_standby": {
-        "name": "Supply air standby"
-      },
-      "extract_airflow_standby": {
-        "name": "Extract air standby"
-      },
-      "supply_airflow_night_cooling": {
-        "name": "Supply air night cooling"
-      },
-      "extract_airflow_night_cooling": {
-        "name": "Extract air night cooling"
       }
     }
   },
   "exceptions": {
+    "read_only": {
+      "message": "“Read only” is on. Switch it off at the unit's device to change something."
+    },
+    "temperatures_cross": {
+      "message": "Cooling has to be at least 1 °C above heating."
+    },
+    "invalid_value": {
+      "message": "This value is not allowed."
+    },
+    "write_failed": {
+      "message": "The unit did not accept the change: {error}"
+    },
+    "write_not_taken": {
+      "message": "The unit does not report the new value. Please check the display."
+    },
     "no_answer": {
       "message": "The unit does not answer: {error}"
     },
