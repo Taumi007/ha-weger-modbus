@@ -1,0 +1,72 @@
+"""Base entity."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.const import EntityCategory
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .catalog import Point
+from .const import CONF_ZONE_1, CONF_ZONE_2, DOMAIN
+from .coordinator import WegerCoordinator
+
+
+def zone_names(coordinator: WegerCoordinator) -> dict[str, str]:
+    """Return the names of the zones as placeholders."""
+    options = coordinator.config_entry.options
+    return {key: options[key] for key in (CONF_ZONE_1, CONF_ZONE_2)}
+
+
+def device_info(coordinator: WegerCoordinator, zone: int | None = None) -> DeviceInfo:
+    """Describe the unit or one of its zones."""
+    serial = coordinator.identity.serial
+    if zone:
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{serial}_zone_{zone}")},
+            translation_key="zone",
+            translation_placeholders={
+                "zone": zone_names(coordinator)[f"zone_{zone}"],
+            },
+            via_device_id=coordinator.device_id,
+        )
+    return DeviceInfo(
+        identifiers={(DOMAIN, serial)},
+        name=coordinator.config_entry.title,
+        manufacturer="Weger",
+        model="Imperia 51",
+        model_id=coordinator.identity.project or None,
+        serial_number=serial,
+        sw_version=coordinator.identity.version,
+    )
+
+
+class WegerEntity(CoordinatorEntity[WegerCoordinator]):
+    """An entity that shows one value."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self, coordinator: WegerCoordinator, key: str, point: Point | None = None
+    ) -> None:
+        """Initialize."""
+        super().__init__(coordinator)
+        self.key = key
+        self._attr_unique_id = f"{coordinator.identity.serial}_{key}"
+        self._attr_translation_key = point.name_key if point else key
+        self._attr_device_info = device_info(coordinator, point.zone if point else None)
+        if point is None:
+            return
+        self._attr_entity_registry_enabled_default = point.enabled
+        if point.diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        for zone, name in zone_names(coordinator).items():
+            if point.zone is None and key.endswith(zone):
+                self._attr_translation_key = key.removesuffix(f"_{zone}") + "_of"
+                self._attr_translation_placeholders = {"zone": name}
+
+    @property
+    def value(self) -> Any:
+        """Return the current value."""
+        return self.coordinator.data[self.key]

@@ -1,0 +1,53 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "supply_fan": {
+        "default": "mdi:fan"
+      },
+      "extract_fan_of": {
+        "default": "mdi:fan"
+      },
+      "heating": {
+        "default": "mdi:radiator"
+      },
+      "cooling": {
+        "default": "mdi:snowflake"
+      }
+    },
+    "sensor": {
+      "mode": {
+        "default": "mdi:hvac"
+      },
+      "zone_mode": {
+        "default": "mdi:hvac"
+      },
+      "zones_mode": {
+        "default": "mdi:hvac"
+      },
+      "schedule_mode": {
+        "default": "mdi:calendar-clock"
+      },
+      "local_mode": {
+        "default": "mdi:tablet"
+      },
+      "mode_source": {
+        "default": "mdi:account-switch"
+      },
+      "supply_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "extract_fan_speed_of": {
+        "default": "mdi:fan"
+      },
+      "damper": {
+        "default": "mdi:valve"
+      },
+      "heating_output": {
+        "default": "mdi:radiator"
+      },
+      "cooling_output": {
+        "default": "mdi:snowflake"
+      }
+    }
+  }
+}

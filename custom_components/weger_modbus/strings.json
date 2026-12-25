@@ -1,0 +1,265 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weger ventilation",
+        "description": "The unit is only read, nothing is switched.",
+        "data": {
+          "host": "Address of the control",
+          "port": "Port",
+          "unit_id": "Unit ID",
+          "zone_1": "Name of zone 1",
+          "zone_2": "Name of zone 2"
+        },
+        "data_description": {
+          "host": "The control (Siemens), not the display (Weintek)."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "data": {
+          "host": "Address of the control",
+          "port": "Port",
+          "unit_id": "Unit ID"
+        },
+        "data_description": {
+          "host": "The control (Siemens), not the display (Weintek)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No answer. Check the address and the firewall.",
+      "not_imperia": "This is no Imperia control. Is it the address of the display?"
+    },
+    "abort": {
+      "already_configured": "This unit is already set up.",
+      "reconfigure_successful": "The address was changed.",
+      "wrong_device": "A different unit answers at this address."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "zone_1": "Name of zone 1",
+          "zone_2": "Name of zone 2",
+          "interval": "Read every"
+        }
+      }
+    }
+  },
+  "device": {
+    "zone": {
+      "name": "Ventilation {zone}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "supply_fan": {
+        "name": "Supply fan"
+      },
+      "extract_fan_of": {
+        "name": "Extract fan {zone}"
+      },
+      "heating": {
+        "name": "Heating"
+      },
+      "cooling": {
+        "name": "Cooling"
+      },
+      "airflow_problem": {
+        "name": "Airflow far too high"
+      }
+    },
+    "sensor": {
+      "outdoor_air_temperature": {
+        "name": "Outdoor air"
+      },
+      "supply_air_temperature": {
+        "name": "Supply air"
+      },
+      "extract_air_temperature": {
+        "name": "Extract air"
+      },
+      "zones_mode": {
+        "name": "Mode of the zones",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Night cooling",
+          "auto": "Auto"
+        }
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Night cooling",
+          "auto": "Auto"
+        }
+      },
+      "supply_pressure_setpoint": {
+        "name": "Supply pressure setpoint"
+      },
+      "supply_airflow": {
+        "name": "Supply airflow"
+      },
+      "supply_pressure": {
+        "name": "Supply pressure"
+      },
+      "supply_fan_speed": {
+        "name": "Supply fan speed"
+      },
+      "extract_airflow_of": {
+        "name": "Extract airflow {zone}"
+      },
+      "extract_fan_speed_of": {
+        "name": "Extract fan {zone} speed"
+      },
+      "heating_setpoint": {
+        "name": "Heating setpoint"
+      },
+      "cooling_setpoint": {
+        "name": "Cooling setpoint"
+      },
+      "supply_heating_setpoint": {
+        "name": "Supply air heating setpoint"
+      },
+      "supply_cooling_setpoint": {
+        "name": "Supply air cooling setpoint"
+      },
+      "heating_output": {
+        "name": "Heating output"
+      },
+      "cooling_output": {
+        "name": "Cooling output"
+      },
+      "local_mode": {
+        "name": "Mode set at the display",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Night cooling",
+          "auto": "Auto"
+        }
+      },
+      "pressure_eco": {
+        "name": "Pressure eco"
+      },
+      "pressure_comfort": {
+        "name": "Pressure comfort"
+      },
+      "pressure_standby": {
+        "name": "Pressure standby"
+      },
+      "pressure_night_cooling": {
+        "name": "Pressure night cooling"
+      },
+      "supply_temperature_min": {
+        "name": "Supply air minimum"
+      },
+      "supply_temperature_max": {
+        "name": "Supply air maximum"
+      },
+      "heating_eco": {
+        "name": "Heating eco"
+      },
+      "cooling_eco": {
+        "name": "Cooling eco"
+      },
+      "heating_comfort": {
+        "name": "Heating comfort"
+      },
+      "cooling_comfort": {
+        "name": "Cooling comfort"
+      },
+      "heating_standby": {
+        "name": "Heating standby"
+      },
+      "cooling_standby": {
+        "name": "Cooling standby"
+      },
+      "schedule_mode": {
+        "name": "Schedule",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Night cooling",
+          "auto": "Auto"
+        }
+      },
+      "zone_mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Night cooling",
+          "auto": "Auto"
+        }
+      },
+      "mode_source": {
+        "name": "Mode decided by",
+        "state": {
+          "panel": "Display",
+          "remote_switch": "Remote switch"
+        }
+      },
+      "supply_airflow_setpoint": {
+        "name": "Supply airflow setpoint"
+      },
+      "extract_airflow_setpoint": {
+        "name": "Extract airflow setpoint"
+      },
+      "damper": {
+        "name": "Supply damper"
+      },
+      "airflow_setpoint": {
+        "name": "Supply airflow setpoint"
+      },
+      "supply_airflow_eco": {
+        "name": "Supply air eco"
+      },
+      "extract_airflow_eco": {
+        "name": "Extract air eco"
+      },
+      "supply_airflow_comfort": {
+        "name": "Supply air comfort"
+      },
+      "extract_airflow_comfort": {
+        "name": "Extract air comfort"
+      },
+      "supply_airflow_standby": {
+        "name": "Supply air standby"
+      },
+      "extract_airflow_standby": {
+        "name": "Extract air standby"
+      },
+      "supply_airflow_night_cooling": {
+        "name": "Supply air night cooling"
+      },
+      "extract_airflow_night_cooling": {
+        "name": "Extract air night cooling"
+      }
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "The unit does not answer: {error}"
+    },
+    "wrong_device": {
+      "message": "A different unit answers at this address."
+    }
+  }
+}

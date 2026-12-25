@@ -1,0 +1,265 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weger Lüftung",
+        "description": "Die Anlage wird nur gelesen, nichts wird geschaltet.",
+        "data": {
+          "host": "Adresse der Steuerung",
+          "port": "Port",
+          "unit_id": "Geräte-ID",
+          "zone_1": "Name der Zone 1",
+          "zone_2": "Name der Zone 2"
+        },
+        "data_description": {
+          "host": "Die Steuerung (Siemens), nicht das Display (Weintek)."
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "data": {
+          "host": "Adresse der Steuerung",
+          "port": "Port",
+          "unit_id": "Geräte-ID"
+        },
+        "data_description": {
+          "host": "Die Steuerung (Siemens), nicht das Display (Weintek)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Antwort. Stimmen Adresse und Firewall?",
+      "not_imperia": "Hier antwortet keine Imperia-Steuerung. Vielleicht ist das die Adresse des Displays?"
+    },
+    "abort": {
+      "already_configured": "Diese Anlage ist schon eingerichtet.",
+      "reconfigure_successful": "Die Adresse wurde geändert.",
+      "wrong_device": "Unter dieser Adresse antwortet eine andere Anlage."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "zone_1": "Name der Zone 1",
+          "zone_2": "Name der Zone 2",
+          "interval": "Abfrage alle"
+        }
+      }
+    }
+  },
+  "device": {
+    "zone": {
+      "name": "Lüftung {zone}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "supply_fan": {
+        "name": "Zuluftventilator"
+      },
+      "extract_fan_of": {
+        "name": "Abluftventilator {zone}"
+      },
+      "heating": {
+        "name": "Heizung"
+      },
+      "cooling": {
+        "name": "Kühlung"
+      },
+      "airflow_problem": {
+        "name": "Luftmenge viel zu hoch"
+      }
+    },
+    "sensor": {
+      "outdoor_air_temperature": {
+        "name": "Außenluft"
+      },
+      "supply_air_temperature": {
+        "name": "Zuluft"
+      },
+      "extract_air_temperature": {
+        "name": "Abluft"
+      },
+      "zones_mode": {
+        "name": "Betriebsart Zonen",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Nachtkühlung",
+          "auto": "Auto"
+        }
+      },
+      "mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Nachtkühlung",
+          "auto": "Auto"
+        }
+      },
+      "supply_pressure_setpoint": {
+        "name": "Zuluftdruck Soll"
+      },
+      "supply_airflow": {
+        "name": "Luftmenge Zuluft"
+      },
+      "supply_pressure": {
+        "name": "Zuluftdruck"
+      },
+      "supply_fan_speed": {
+        "name": "Zuluftventilator Drehzahl"
+      },
+      "extract_airflow_of": {
+        "name": "Luftmenge Abluft {zone}"
+      },
+      "extract_fan_speed_of": {
+        "name": "Abluftventilator {zone} Drehzahl"
+      },
+      "heating_setpoint": {
+        "name": "Solltemperatur Heizen"
+      },
+      "cooling_setpoint": {
+        "name": "Solltemperatur Kühlen"
+      },
+      "supply_heating_setpoint": {
+        "name": "Zuluft Soll Heizen"
+      },
+      "supply_cooling_setpoint": {
+        "name": "Zuluft Soll Kühlen"
+      },
+      "heating_output": {
+        "name": "Heizleistung"
+      },
+      "cooling_output": {
+        "name": "Kühlleistung"
+      },
+      "local_mode": {
+        "name": "Vorgabe am Display",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Nachtkühlung",
+          "auto": "Auto"
+        }
+      },
+      "pressure_eco": {
+        "name": "Druck Eco"
+      },
+      "pressure_comfort": {
+        "name": "Druck Comfort"
+      },
+      "pressure_standby": {
+        "name": "Druck Standby"
+      },
+      "pressure_night_cooling": {
+        "name": "Druck Nachtkühlung"
+      },
+      "supply_temperature_min": {
+        "name": "Zuluft min."
+      },
+      "supply_temperature_max": {
+        "name": "Zuluft max."
+      },
+      "heating_eco": {
+        "name": "Heizen Eco"
+      },
+      "cooling_eco": {
+        "name": "Kühlen Eco"
+      },
+      "heating_comfort": {
+        "name": "Heizen Comfort"
+      },
+      "cooling_comfort": {
+        "name": "Kühlen Comfort"
+      },
+      "heating_standby": {
+        "name": "Heizen Standby"
+      },
+      "cooling_standby": {
+        "name": "Kühlen Standby"
+      },
+      "schedule_mode": {
+        "name": "Schaltuhr",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Nachtkühlung",
+          "auto": "Auto"
+        }
+      },
+      "zone_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "standby": "Standby",
+          "night_cooling": "Nachtkühlung",
+          "auto": "Auto"
+        }
+      },
+      "mode_source": {
+        "name": "Betriebsart bestimmt durch",
+        "state": {
+          "panel": "Display",
+          "remote_switch": "Fernschalter"
+        }
+      },
+      "supply_airflow_setpoint": {
+        "name": "Luftmenge Zuluft Soll"
+      },
+      "extract_airflow_setpoint": {
+        "name": "Luftmenge Abluft Soll"
+      },
+      "damper": {
+        "name": "Zuluftklappe"
+      },
+      "airflow_setpoint": {
+        "name": "Luftmenge Zuluft Soll"
+      },
+      "supply_airflow_eco": {
+        "name": "Zuluft Eco"
+      },
+      "extract_airflow_eco": {
+        "name": "Abluft Eco"
+      },
+      "supply_airflow_comfort": {
+        "name": "Zuluft Comfort"
+      },
+      "extract_airflow_comfort": {
+        "name": "Abluft Comfort"
+      },
+      "supply_airflow_standby": {
+        "name": "Zuluft Standby"
+      },
+      "extract_airflow_standby": {
+        "name": "Abluft Standby"
+      },
+      "supply_airflow_night_cooling": {
+        "name": "Zuluft Nachtkühlung"
+      },
+      "extract_airflow_night_cooling": {
+        "name": "Abluft Nachtkühlung"
+      }
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Die Anlage antwortet nicht: {error}"
+    },
+    "wrong_device": {
+      "message": "Unter dieser Adresse antwortet eine andere Anlage."
+    }
+  }
+}
