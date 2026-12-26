@@ -52,9 +52,16 @@ def state(hass: HomeAssistant, key: str) -> str:
 
 
 async def test_states(
-    hass: HomeAssistant, unit: MockModbusUnit, loaded: MockConfigEntry
+    hass: HomeAssistant,
+    unit: MockModbusUnit,
+    loaded: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Values while off, then with the restaurant on eco."""
+    assert "deprecated" not in caplog.text
+    room = hass.states.get(entity(hass, "climate", "room_temperature"))
+    assert room.attributes["current_temperature"] == 19.4
+    assert room.attributes["target_temp_high"] == 25
     assert state(hass, "outdoor_air_temperature") == "20.3"
     assert state(hass, "supply_fan") == "off"
     assert state(hass, "zone_1_damper") == "61.6"

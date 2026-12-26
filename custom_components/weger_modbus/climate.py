@@ -44,7 +44,7 @@ async def async_setup_entry(
 class WegerClimate(WegerEntity, ClimateEntity):
     """What the thermostats have in common."""
 
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_precision = PRECISION_TENTHS
 
     def _action(self, active: bool) -> HVACAction:
@@ -83,17 +83,17 @@ class UnitClimate(WegerClimate):
         return self._action(any(data[f"zone_{z}_zone_mode"] != "off" for z in ZONES))
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         """Return the temperature of the extract air."""
         return self.coordinator.data["extract_air_temperature"]
 
     @property
-    def target_temperature_low(self) -> float:
+    def native_target_temperature_low(self) -> float:
         """Return where heating starts."""
         return self.coordinator.data[f"heating_{self._level}"]
 
     @property
-    def target_temperature_high(self) -> float:
+    def native_target_temperature_high(self) -> float:
         """Return where cooling starts."""
         return self.coordinator.data[f"cooling_{self._level}"]
 
@@ -153,7 +153,7 @@ class ZoneClimate(WegerClimate):
         return self._local if self._local in (PRESET_ECO, PRESET_COMFORT) else "none"
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the extract air temperature, which only zone 2 has."""
         if self._zone == 2:
             return self.coordinator.data["extract_air_temperature"]

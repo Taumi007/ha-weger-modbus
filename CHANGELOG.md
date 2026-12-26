@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Thermostate nutzen die neuen Namen von Home Assistant; die Hinweise im
+  Protokoll entfallen.
+
 ## 0.1.0-beta.2
 
 - Panel „Lüftung“ in der Seitenleiste: Weg der Luft, Zonen, Verlauf der letzten
