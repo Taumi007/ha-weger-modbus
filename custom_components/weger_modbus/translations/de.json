@@ -257,7 +257,8 @@
         "name": "Betriebsart bestimmt durch",
         "state": {
           "panel": "Display",
-          "remote_switch": "Fernschalter"
+          "remote_switch": "Fernschalter",
+          "schedule": "Schaltuhr"
         }
       },
       "supply_airflow_setpoint": {

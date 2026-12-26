@@ -1,5 +1,6 @@
 // The panel's tabs. Every view returns nodes built from the current values.
 import { lines } from "./charts.js";
+import { Scheme } from "./scheme.js";
 import { h, icon, moreInfo } from "./util.js";
 
 const LEVELS = ["eco", "comfort", "standby", "night_cooling"];
@@ -13,6 +14,7 @@ export class Views {
   constructor(panel) {
     this.p = panel;
     this.c = panel.controls;
+    this.scheme = new Scheme(panel);
   }
 
   get t() {
@@ -66,35 +68,8 @@ export class Views {
       h("div", {}, h("b", {}, t.too_high), hint(t.too_high_text(c.format("supply_airflow"), c.format("airflow_setpoint"), this.p.number(factor)))));
   }
 
-  // The way of the air: outside → heating → fan → damper of each zone.
   air() {
-    const { t, c } = this;
-    const running = c.on("supply_fan");
-    const pipe = () => h("span", { class: `pipe ${running ? "on" : ""}`, "aria-hidden": "true" });
-    const stage = (key, ico, name, cls, big, ...sub) => h("button", { class: `stage ${cls}`, onclick: this.more(key) },
-      h("div", { class: "top" }, icon(ico), name), h("div", { class: "big" }, big), h("div", { class: "sub" }, sub.map((text) => h("div", {}, text))));
-    const cooling = c.on("cooling");
-    return h("div", { class: "card air" },
-      stage("outdoor_air_temperature", "weather-windy", t.outdoor, "", c.format("outdoor_air_temperature", 1)), pipe(),
-      cooling
-        ? stage("cooling_output", "snowflake", t.cooler, "cold", c.format("cooling_output"), t.target(c.format("supply_cooling_setpoint", 1)))
-        : stage("heating_output", "radiator", t.heater, c.on("heating") ? "hot" : "", c.format("heating_output"), t.target(c.format("supply_heating_setpoint", 1))), pipe(),
-      stage("supply_airflow", "fan", t.supply_fan, `${running ? "run spin" : ""} ${c.on("airflow_problem") ? "bad" : ""}`, c.format("supply_airflow"),
-        `${t.setpoint} ${c.format("airflow_setpoint")}`,
-        `${t.speed} ${c.format("supply_fan_speed")}`,
-        `${t.pressure} ${c.format("supply_pressure", 0)} / ${c.format("supply_pressure_setpoint", 0)}`,
-        `${t.supply} ${c.format("supply_air_temperature", 1)}`), pipe(),
-      h("div", { class: "branches" }, this.zones.map(([zone, name]) => {
-        const mode = `zone_${zone}_zone_mode`;
-        const active = c.raw(mode) !== null && c.raw(mode) !== "off";
-        return h("button", { class: `stage branch ${running && active ? "run" : ""}`, onclick: this.more(`zone_${zone}_damper`) },
-          h("div", { class: "line2" }, h("span", { class: "top" }, icon("valve"), name), h("span", { class: "big" }, c.format(mode))),
-          h("div", { class: "sub" }, `${t.damper} ${c.format(`zone_${zone}_damper`, 1)} · ${t.setpoint} ${c.format(`zone_${zone}_supply_airflow_setpoint`)}`));
-      })),
-      h("div", { class: "exhaust" },
-        h("span", {}, icon("home-export-outline"), t.extract, h("b", {}, c.format("extract_air_temperature", 1))),
-        h("span", {}, this.p.system.zones[2], h("b", {}, c.format("extract_airflow_zone_2"))),
-        h("span", {}, t.speed, h("b", {}, c.format("extract_fan_speed_zone_2")))));
+    return h("div", { class: "card air" }, this.scheme.node());
   }
 
   zoneTile(zone, name) {

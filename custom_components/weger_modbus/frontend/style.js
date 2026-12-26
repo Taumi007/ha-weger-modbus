@@ -139,36 +139,53 @@ main { flex: 1; min-height: 0; position: relative; }
 .alertcard { border-color: var(--cm-bad); flex-direction: row; gap: 12px; margin-top: 8px; }
 .alertcard .ico { color: var(--cm-bad); --mdc-icon-size: 28px; }
 .alertcard b { display: block; margin-bottom: 4px; }
-.air { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1.15fr 34px 1.7fr; align-items: stretch; margin-top: 8px; padding: 16px; }
-.stage { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; min-height: 124px; padding: 10px 12px; text-align: left; border: 1px solid var(--cm-div); border-radius: 12px; background: var(--cm-bg); }
-.stage:hover { border-color: var(--cm-sub); }
-.stage .top { display: flex; align-items: center; gap: 6px; color: var(--cm-sub); font-size: 13px; font-weight: 500; }
-.stage .big { font-size: 24px; }
-.stage .sub { color: var(--cm-sub); font-size: 12px; line-height: 1.45; font-variant-numeric: tabular-nums; }
-.stage.hot .top .ico { color: var(--cm-heat); }
-.stage.cold .top .ico { color: var(--cm-cool); }
-.stage.bad .big { color: var(--cm-bad); }
-.stage.run .top .ico { color: var(--s-supply); }
-.stage.spin .top .ico { animation: spin 2s linear infinite; }
-.pipe { position: relative; align-self: center; height: 6px; border-radius: 3px; margin: 0 3px; background: var(--cm-raised); }
-.pipe.on { background: repeating-linear-gradient(90deg, var(--s-supply) 0 8px, transparent 8px 14px); background-size: 14px 100%; animation: flow 1s linear infinite; }
-.branches { display: flex; flex-direction: column; gap: 10px; }
-.branch { flex: 1; min-height: 72px; }
-.branch .line2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.branch .big { font-size: 18px; }
-.exhaust { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cm-div); color: var(--cm-sub); }
-.exhaust b { color: var(--cm-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.exhaust span { display: inline-flex; align-items: center; gap: 6px; }
-@container (max-width: 760px) {
-  .air { grid-template-columns: 1fr; padding: 12px; }
-  .stage { min-height: 0; }
-  .pipe { width: 6px; height: 18px; margin: 3px auto; }
-  .pipe.on { background: repeating-linear-gradient(180deg, var(--s-supply) 0 6px, transparent 6px 10px); background-size: 100% 10px; animation: flowdown 1s linear infinite; }
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes flow { to { background-position: 14px 0; } }
-@keyframes flowdown { to { background-position: 0 10px; } }
-@media (prefers-reduced-motion: reduce) { .pipe.on, .stage.spin .top .ico { animation: none; } }
+.air { margin-top: 8px; padding: 16px; }
+.scheme { position: relative; width: 100%; max-width: 1240px; margin: 0 auto; }
+.scheme svg { display: block; width: 100%; height: auto; }
+.scheme canvas, .scheme .over { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scheme canvas { pointer-events: none; }
+.scheme path { fill: none; }
+.scheme .dw { stroke: color-mix(in srgb, var(--cm-card) 60%, var(--cm-sub)); stroke-linejoin: round; }
+.scheme .di { stroke: var(--cm-bg); stroke-linejoin: round; }
+.scheme .casing { fill: url(#metal); stroke: color-mix(in srgb, var(--cm-card) 45%, var(--cm-sub)); stroke-width: 2.5; }
+.scheme .m1 { stop-color: color-mix(in srgb, var(--cm-bg) 94%, var(--cm-text)); }
+.scheme .m2 { stop-color: var(--cm-bg); }
+.scheme .part { fill: color-mix(in srgb, var(--cm-card) 86%, var(--cm-text)); stroke: color-mix(in srgb, var(--cm-card) 60%, var(--cm-sub)); }
+.scheme .filter path, .scheme .louver path { stroke: var(--cm-sub); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.scheme .louver path { stroke-width: 3; opacity: .7; }
+.scheme .coil path { stroke: color-mix(in srgb, #b87333 80%, var(--cm-text)); stroke-width: 2; stroke-linejoin: round; }
+.scheme .coil circle { fill: var(--cm-text); }
+.scheme .coil .sign { stroke: var(--cm-card); stroke-width: 2.5; stroke-linecap: round; }
+.scheme .glow { opacity: 0; transition: opacity 1.5s; }
+.scheme .glow.heat { fill: var(--cm-heat); filter: drop-shadow(0 0 10px var(--cm-heat)); }
+.scheme .glow.cool { fill: var(--cm-cool); filter: drop-shadow(0 0 10px var(--cm-cool)); }
+.scheme .rim { fill: color-mix(in srgb, var(--cm-card) 80%, var(--cm-text)); stroke: var(--cm-sub); stroke-width: 2; }
+.scheme .fan path { fill: var(--cm-sub); }
+.scheme .hub { fill: var(--cm-card); stroke: var(--cm-sub); stroke-width: 2; }
+.scheme .fan.on .rim { stroke: var(--cm-ok); }
+.scheme .fan.on .hub { fill: var(--cm-ok); }
+.scheme .damper rect { fill: none; stroke: var(--cm-sub); stroke-width: 1.5; }
+.scheme .blade { stroke: var(--cm-text); stroke-width: 3; stroke-linecap: round; transition: transform 1.5s; }
+.scheme .arrow { stroke: none; }
+.scheme .arrow.waste { fill: rgb(178, 92, 70); }
+.scheme .arrow.used { fill: rgb(226, 166, 30); }
+.scheme text { fill: var(--cm-text); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.scheme .lb { fill: var(--cm-sub); font-size: 13px; font-weight: 400; }
+.scheme .title { font-size: 15px; font-weight: 600; }
+.scheme .mode { font-size: 19px; font-weight: 600; }
+.scheme [role=button] { cursor: pointer; outline: none; }
+.scheme .chipv rect, .scheme .room rect { fill: var(--cm-card); stroke: var(--cm-div); stroke-width: 1.2; }
+.scheme .chipv.plain rect { stroke: none; fill: transparent; }
+.scheme .chipv.strong text { font-size: 18px; font-weight: 600; }
+.scheme .chipv:hover rect, .scheme .room:hover rect { stroke: var(--cm-sub); }
+.scheme [role=button]:focus-visible rect { stroke: var(--cm-accent); stroke-width: 2.5; }
+.scheme .room.on rect { stroke: var(--s-supply); stroke-width: 2; }
+.scheme .chipv.bad rect { stroke: var(--cm-bad); }
+.scheme .chipv.bad text { fill: var(--cm-bad); }
+.scheme .chipv.warn rect { stroke: var(--cm-warn); }
+.scheme .chipv.heat rect { stroke: var(--cm-heat); }
+.scheme .chipv.cool rect { stroke: var(--cm-cool); }
+@media (prefers-reduced-motion: reduce) { .scheme .glow, .scheme .blade { transition: none; } }
 
 .tile.running { --edge: var(--s-supply); }
 .tile.running .top .ico { color: var(--s-supply); }

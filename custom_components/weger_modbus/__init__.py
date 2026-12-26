@@ -61,6 +61,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: WegerConfigEntry) -> boo
         old = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
         if point.writable and old:
             registry.async_remove(old)
+    # Up to 0.1.0-beta.2 the extract fan of zone 1 was not proven.
+    for platform, key in (
+        ("binary_sensor", "extract_fan_zone_1"),
+        ("sensor", "extract_fan_speed_zone_1"),
+    ):
+        entity_id = registry.async_get_entity_id(
+            platform, DOMAIN, f"{coordinator.identity.serial}_{key}"
+        )
+        if entity_id and (
+            registry.async_get(entity_id).disabled_by
+            is er.RegistryEntryDisabler.INTEGRATION
+        ):
+            registry.async_update_entity(entity_id, disabled_by=None)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await async_register_panel(hass)

@@ -43,7 +43,7 @@ MODES = {
 }
 """0, 1, 2 and 5 were seen; 3 and 4 follow the order on the display."""
 
-SOURCES = {9: "panel", 12: "remote_switch"}
+SOURCES = {9: "panel", 12: "remote_switch", 14: "schedule"}
 """What decides about a mode, as in the bottom line of the display."""
 
 SELECTABLE = ["auto", "comfort", "eco", "off"]
@@ -101,8 +101,8 @@ def _unit() -> Iterable[Point]:
     yield Point("extract_airflow_zone_2", i, 282, Kind.AIRFLOW)
     yield Point("extract_fan_zone_2", i, 287, Kind.RUNNING)
     yield Point("extract_fan_speed_zone_2", i, 288, Kind.PERCENT)
-    yield Point("extract_fan_zone_1", i, 307, Kind.RUNNING, enabled=False)
-    yield Point("extract_fan_speed_zone_1", i, 308, Kind.PERCENT, enabled=False)
+    yield Point("extract_fan_zone_1", i, 307, Kind.RUNNING)
+    yield Point("extract_fan_speed_zone_1", i, 308, Kind.PERCENT)
     yield Point("heating_setpoint", i, 403, Kind.TEMPERATURE)
     yield Point("cooling_setpoint", i, 404, Kind.TEMPERATURE)
     yield Point("supply_heating_setpoint", i, 405, Kind.TEMPERATURE, enabled=False)

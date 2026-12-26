@@ -15,13 +15,17 @@ const tabs = ["overview", "zones", "trends", "service"];
     ["dark", { viewport: { width: 1280, height: 860 } }, "?dark&idle&empty"],
     ["tablet", { viewport: { width: 800, height: 1100 } }, "?open"],
     ["phone", { ...devices["iPhone 14"] }, "?narrow&open"],
+    ["both", { viewport: { width: 1280, height: 860 } }, "?both"],
+    ["bothdark", { viewport: { width: 1280, height: 860 } }, "?both&dark"],
+    ["bothphone", { ...devices["iPhone 14"] }, "?both&narrow&dark"],
   ].map(async ([name, options, query]) => {
-    const page = await (await browser.newContext({ ...options, reducedMotion: "reduce" })).newPage();
+    const page = await (await browser.newContext({ ...options, reducedMotion: name.startsWith("both") ? "no-preference" : "reduce" })).newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.stack));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.goto(BASE + query);
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => window.panel?.shadowRoot.querySelector(".view"), null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(400);
     for (const tab of tabs) {
       await page.evaluate((key) => panel.setTab(key), tab);
       await page.waitForTimeout(100);
@@ -30,6 +34,15 @@ const tabs = ["overview", "zones", "trends", "service"];
       if (wide > 0) errors.push(`${tab} is ${wide}px too wide`);
       if (await page.evaluate(() => /undefined|NaN|\{zone\}|_/.test(panel.shadowRoot.querySelector(".view").textContent))) errors.push(`${tab} has a raw text`);
     }
+    // The fans turn only where motion is welcome, and keep their node.
+    await page.evaluate(() => panel.setTab("overview"));
+    const turn = () => page.evaluate(() => panel.shadowRoot.querySelector(".scheme .fan.on g")?.getAttribute("transform"));
+    const before = await turn();
+    await page.evaluate(() => { window.node = panel.shadowRoot.querySelector(".scheme"); panel.update(); });
+    await page.waitForTimeout(700);
+    if (name !== "dark" && (before !== await turn()) !== name.startsWith("both")) errors.push("fan motion");
+    if (!await page.evaluate(() => node === panel.shadowRoot.querySelector(".scheme"))) errors.push("scheme rebuilt");
+    await page.screenshot({ path: `${out}/${name}-moving.png` });
     // Change a setting; while locked the buttons are gone or disabled.
     await page.evaluate(() => panel.setTab("zones"));
     const plus = page.getByRole("button", { name: "Zuluft +" });

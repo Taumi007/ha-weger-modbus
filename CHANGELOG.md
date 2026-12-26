@@ -1,7 +1,13 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.1.0-beta.3
 
+- Übersicht mit Schema der Anlage wie am Display, zusätzlich mit den
+  Zuluftklappen. Ventilatoren und Luft bewegen sich nach den Messwerten. Wie
+  sich die Zuluft auf die Zonen verteilt, wird nicht gemessen; das Bild teilt
+  sie nach den Sollwerten auf.
+- „Betriebsart bestimmt durch“ kennt jetzt die Schaltuhr.
+- Abluftventilator der Zone 1 mit Drehzahl, am Display bestätigt.
 - Thermostate nutzen die neuen Namen von Home Assistant; die Hinweise im
   Protokoll entfallen.
 

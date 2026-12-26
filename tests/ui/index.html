@@ -27,7 +27,10 @@ window.calls = [];
 const system = data.get.systems[0];
 if (query.has("open")) data.states[system.entities.read_only].state = "off";
 if (query.has("idle")) {
-  for (const [k, value] of Object.entries({ supply_airflow: 0, airflow_setpoint: 0, supply_pressure: 0, supply_fan_speed: 0, extract_airflow_zone_2: 0, extract_fan_speed_zone_2: 0, supply_fan: "off", airflow_problem: "off", heating: "off", heating_output: 0, zone_2_zone_mode: "off", zone_2_supply_airflow_setpoint: 0 })) data.states[system.entities[k]].state = String(value);
+  for (const [k, value] of Object.entries({ supply_airflow: 0, airflow_setpoint: 0, supply_pressure: 0, supply_fan_speed: 0, extract_airflow_zone_2: 0, extract_fan_speed_zone_2: 0, extract_fan_zone_2: "off", supply_fan: "off", airflow_problem: "off", heating: "off", heating_output: 0, zone_2_zone_mode: "off", zone_2_supply_airflow_setpoint: 0 })) data.states[system.entities[k]].state = String(value);
+}
+if (query.has("both")) {
+  for (const [k, value] of Object.entries({ supply_airflow: 5752, airflow_setpoint: 6500, supply_pressure: 208, supply_fan_speed: 72.1, extract_airflow_zone_2: 1997, extract_fan_speed_zone_2: 71.8, extract_fan_zone_1: "on", extract_fan_speed_zone_1: 100, supply_fan: "on", airflow_problem: "off", heating: "on", heating_output: 52.6, zone_1_zone_mode: "eco", zone_1_supply_airflow_setpoint: 4500, zone_2_zone_mode: "comfort", zone_2_supply_airflow_setpoint: 2000, zone_1_mode_source: "schedule", zone_2_mode_source: "schedule" })) data.states[system.entities[k]].state = String(value);
 }
 // A made-up day: both zones from 9:00, a run that is far too high at the end.
 const day = (id) => {

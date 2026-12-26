@@ -69,7 +69,7 @@ async def test_states(
     assert state(hass, "zone_2_local_mode") == "auto"
     assert state(hass, "zone_2_mode_source") == "remote_switch"
 
-    unit.input.update(ECO)
+    unit.input.update({**ECO, 307: 32776, 308: 1000, 2083: 14})
     with patch(f"custom_components.{DOMAIN}.coordinator.time.monotonic") as clock:
         clock.return_value = 0
         await loaded.runtime_data.async_refresh()
@@ -79,6 +79,9 @@ async def test_states(
         assert state(hass, "supply_fan_speed") == "83.8"
         assert state(hass, "extract_airflow_zone_2") == "1122"
         assert state(hass, "heating_output") == "87.8"
+        assert state(hass, "extract_fan_zone_1") == "on"
+        assert state(hass, "extract_fan_speed_zone_1") == "100.0"
+        assert state(hass, "zone_1_mode_source") == "schedule"
         assert state(hass, "zone_2_zone_mode") == "eco"
         assert state(hass, "airflow_problem") == "off"
         clock.return_value = 130
@@ -357,10 +360,19 @@ async def test_settings_were_sensors(
     )
     key = "12345_zone_2_supply_airflow_eco"
     entities.async_get_or_create("sensor", DOMAIN, key, config_entry=entry)
+    # Disabled by default until 0.1.0-beta.2.
+    speed = entities.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "12345_extract_fan_speed_zone_1",
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    )
     devices._live_device_ids.clear()  # as after the restart an update needs
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entities.async_get_entity_id("sensor", DOMAIN, key) is None
+    assert hass.states.get(speed.entity_id)
     zone = devices.async_get_child_device_by_identifier(
         (DOMAIN, "12345_zone_2"), entry.entry_id
     )
