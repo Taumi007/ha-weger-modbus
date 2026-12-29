@@ -24,6 +24,7 @@ from .catalog import (
     decode,
     decode_text,
     encode,
+    heat_power,
     plan_blocks,
     total_setpoint,
 )
@@ -123,6 +124,9 @@ class WegerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             key: decode(point, self.words[key]) for key, point in POINTS.items()
         }
         values["airflow_setpoint"] = total_setpoint(values)
+        heat = heat_power(values)
+        values |= {f"zone_{zone}_heat_power": power for zone, power in heat.items()}
+        values["heat_power"] = sum(heat.values())
         values["airflow_problem"] = self._watch.update(values, time.monotonic())
         return values
 

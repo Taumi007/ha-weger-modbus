@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
 from .catalog import POINTS, ZONES
-from .const import DOMAIN
+from .const import CONF_EFFICIENCY, CONF_OIL_PRICE, DEFAULT_EFFICIENCY, DOMAIN
 from .sensor import KINDS
 
 
@@ -44,6 +44,8 @@ def ws_get(
                 "read_only": coordinator.read_only,
                 "version": coordinator.identity.version,
                 "zones": {zone: entry.options[f"zone_{zone}"] for zone in ZONES},
+                "oil_price": entry.options.get(CONF_OIL_PRICE),
+                "efficiency": entry.options.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY),
                 "entities": {
                     item.unique_id.removeprefix(prefix): item.entity_id
                     for item in er.async_entries_for_config_entry(

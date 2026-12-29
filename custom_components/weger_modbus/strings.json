@@ -44,7 +44,13 @@
         "data": {
           "zone_1": "Name of zone 1",
           "zone_2": "Name of zone 2",
-          "interval": "Read every"
+          "interval": "Read every",
+          "oil_price": "Price of heating oil",
+          "efficiency": "Efficiency of the boiler"
+        },
+        "data_description": {
+          "oil_price": "Optional. The panel then also shows the costs.",
+          "efficiency": "How much of the energy in the oil reaches the ventilation as heat. 90 % is an estimate."
         }
       }
     }
@@ -272,6 +278,12 @@
       },
       "airflow_setpoint": {
         "name": "Supply airflow setpoint"
+      },
+      "heat_power": {
+        "name": "Heat output"
+      },
+      "heat_energy": {
+        "name": "Heat"
       }
     }
   },

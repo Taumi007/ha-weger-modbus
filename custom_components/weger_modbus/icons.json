@@ -57,6 +57,12 @@
       },
       "cooling_output": {
         "default": "mdi:snowflake"
+      },
+      "heat_power": {
+        "default": "mdi:radiator"
+      },
+      "heat_energy": {
+        "default": "mdi:heat-wave"
       }
     }
   }

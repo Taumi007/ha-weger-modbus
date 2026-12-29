@@ -34,6 +34,16 @@ const tabs = ["overview", "zones", "trends", "service"];
       if (wide > 0) errors.push(`${tab} is ${wide}px too wide`);
       if (await page.evaluate(() => /undefined|NaN|\{zone\}|_/.test(panel.shadowRoot.querySelector(".view").textContent))) errors.push(`${tab} has a raw text`);
     }
+    // The longer ranges.
+    await page.evaluate(() => panel.setTab("trends"));
+    for (const label of ["7 Tage", "30 Tage"]) {
+      await page.getByRole("button", { name: label }).click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${out}/${name}-${label[0]}.png`, fullPage: true });
+      if (await page.evaluate(() => /undefined|NaN|Invalid/.test(panel.shadowRoot.querySelector(".view").textContent))) errors.push(`${label} has a raw text`);
+    }
+    await page.evaluate(() => { const v = panel.shadowRoot.querySelector(".view"); v.scrollTop = v.scrollHeight; });
+    await page.screenshot({ path: `${out}/${name}-heat.png` });
     // The fans turn only where motion is welcome, and keep their node.
     await page.evaluate(() => panel.setTab("overview"));
     const turn = () => page.evaluate(() => panel.shadowRoot.querySelector(".scheme .fan.on g")?.getAttribute("transform"));

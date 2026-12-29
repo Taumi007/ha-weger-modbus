@@ -25,6 +25,7 @@ function path(points, x, y, gap) {
 }
 
 const GAP = 30 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
 function legend(series) {
   return h("div", { class: "legend" }, series.map(({ name, cls }) => h("span", {}, h("i", { class: `key ${cls}` }), name)));
@@ -74,8 +75,8 @@ function frame(series, svg, line, pick) {
   return h("div", { class: "chart" }, legend(series), h("div", { class: "plot" }, svg, tip));
 }
 
-// Values of the last day. series: [{name, cls, points: [[ms, value]]}]
-export function lines(all, { number, locale, unit, digits = 0, zero = true }) {
+// Values over time. series: [{name, cls, points: [[ms, value]]}]
+export function lines(all, { number, locale, unit, digits = 0, zero = true, days = 1 }) {
   const series = all.filter((one) => one.points?.length > 1);
   if (!series.length) return null;
   const values = series.flatMap((one) => one.points.map((p) => p[1]));
@@ -84,19 +85,55 @@ export function lines(all, { number, locale, unit, digits = 0, zero = true }) {
   const { ticks, y } = scale(zero ? 0 : Math.min(...values), Math.max(...values));
   const x = (time) => LEFT + ((time - from) / (to - from || 1)) * (W - LEFT - RIGHT);
   const clock = (time) => new Date(time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const date = (time) => new Date(time).toLocaleDateString(locale, days > 7 ? { day: "numeric", month: "numeric" } : { weekday: "short" });
+  const mark = days > 1 ? date : clock;
+  const every = days > 7 ? 5 : 1;
   const hours = [];
   const first = new Date(from);
   first.setMinutes(0, 0, 0);
-  for (let time = first.getTime(); time <= to; time += 3600000) if (time >= from && new Date(time).getHours() % 6 === 0) hours.push(time);
+  for (let time = first.getTime(); time <= to; time += HOUR) {
+    const hour = new Date(time).getHours();
+    if (time >= from && (days > 1 ? hour === 0 : hour % 6 === 0)) hours.push(time);
+  }
   const line = s("line", { class: "cross", y1: TOP, y2: H - BOTTOM, visibility: "hidden" });
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map((one) => one.name).join(", ") },
     grid(ticks, y, (v) => number(v, 0)),
-    hours.map((time) => s("text", { x: x(time), y: H - 5, "text-anchor": x(time) > W - 30 ? "end" : "middle" }, clock(time))),
-    series.map((one) => s("path", { class: `line ${one.cls}`, d: path(one.points, x, y, GAP) })), line);
+    hours.filter((_, i) => i % every === 0).map((time) => s("text", { x: x(time), y: H - 5, "text-anchor": x(time) > W - 30 ? "end" : "middle" }, mark(time))),
+    series.map((one) => s("path", { class: `line ${one.cls}`, d: path(one.points, x, y, days > 1 ? 2.5 * HOUR : GAP) })), line);
   return frame(series, svg, line, (px) => {
     const wanted = from + ((px - LEFT) / (W - LEFT - RIGHT)) * (to - from);
     const time = times.reduce((best, t) => (Math.abs(t - wanted) < Math.abs(best - wanted) ? t : best));
     const rows = series.map((one) => ({ ...one, hit: one.points.find((p) => p[0] === time) })).filter((one) => one.hit);
-    return { x: x(time), title: clock(time), rows: rows.map((one) => ({ name: one.name, cls: one.cls, value: `${number(one.hit[1], digits)} ${unit}` })) };
+    return { x: x(time), title: days > 1 ? `${date(time)} ${clock(time)}` : clock(time), rows: rows.map((one) => ({ name: one.name, cls: one.cls, value: `${number(one.hit[1], digits)} ${unit}` })) };
+  });
+}
+
+// One stacked bar per day. series: [{name, cls, points: [[ms, value]]}]
+export function bars(series, { number, locale, unit, total }) {
+  const starts = [...new Set(series.flatMap((one) => (one.points ?? []).map((p) => p[0])))].sort((a, b) => a - b);
+  if (!starts.length) return null;
+  const rows = starts.map((time) => series.map((one) => Math.max(0, one.points?.find((p) => p[0] === time)?.[1] ?? 0)));
+  const sums = rows.map((row) => row.reduce((a, b) => a + b, 0));
+  const { ticks, y } = scale(0, Math.max(1, ...sums));
+  const slot = (W - LEFT - RIGHT) / Math.max(7, starts.length);
+  const x = (i) => LEFT + (i + 0.5) * slot;
+  const name = (time, long) => new Date(time).toLocaleDateString(locale, long ? { weekday: "short", day: "numeric", month: "numeric" } : { day: "numeric", month: "numeric" });
+  const every = starts.length > 8 ? 2 : 1;
+  const line = s("line", { class: "cross", y1: TOP, y2: H - BOTTOM, visibility: "hidden" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map((one) => one.name).join(", ") },
+    grid(ticks, y, (v) => number(v, 0)),
+    rows.map((row, i) => {
+      let below = 0;
+      return row.map((value, n) => {
+        const [bottom, top] = [y(below), y(below += value)];
+        return s("rect", { class: `bar ${series[n].cls}`, x: x(i) - slot * 0.35, width: slot * 0.7, y: top, height: bottom - top });
+      });
+    }),
+    starts.map((time, i) => (i % every ? null : s("text", { x: x(i), y: H - 5, "text-anchor": "middle" }, name(time)))), line);
+  return frame(series, svg, line, (px) => {
+    const i = Math.floor((px - LEFT) / slot);
+    if (i < 0 || i >= starts.length) return null;
+    const shown = series.map((one, n) => ({ name: one.name, cls: one.cls, value: `${number(rows[i][n], 1)} ${unit}` }));
+    return { x: x(i), title: name(starts[i], true), rows: [...shown, { name: total, cls: "s-none", value: `${number(sums[i], 1)} ${unit}` }] };
   });
 }

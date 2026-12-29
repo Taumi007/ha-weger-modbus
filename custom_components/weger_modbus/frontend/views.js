@@ -1,5 +1,6 @@
 // The panel's tabs. Every view returns nodes built from the current values.
-import { lines } from "./charts.js";
+import { bars, lines } from "./charts.js";
+import { RANGES } from "./history.js";
 import { Scheme } from "./scheme.js";
 import { h, icon, moreInfo } from "./util.js";
 
@@ -8,6 +9,7 @@ const MODES = ["auto", "comfort", "eco", "off"];
 const CLOSED = 5; // %, below this a damper counts as closed
 
 const card = (title, ...children) => h("div", { class: "card" }, title ? h("h3", {}, title) : null, ...children);
+const OIL = 10; // kWh in a litre of heating oil
 const hint = (text) => h("p", { class: "hint" }, text);
 
 export class Views {
@@ -84,6 +86,7 @@ export class Views {
       h("div", { class: "badges" },
         badge("calendar-clock", `${t.schedule}: ${c.format(key("schedule_mode"))}`),
         badge("weather-windy", `${t.setpoint} ${c.format(key("supply_airflow_setpoint"))}`),
+        c.value(key("heat_power")) > 0 ? badge("radiator", c.format(key("heat_power"), 0)) : null,
         this.leaks(zone) ? badge("valve", t.damper_open, "warn") : null));
   }
 
@@ -94,7 +97,7 @@ export class Views {
       const key = (part) => `zone_${zone}_${part}`;
       const extract = zone === "2";
       return this.section(name, "two",
-        card(t.choose, c.segment(key("local_mode"), MODES), hint(t.mode_hint), h("h3", {}, t.live), h("div", {}, ["zone_mode", "mode_source", "schedule_mode", "supply_airflow_setpoint", "extract_airflow_setpoint", "damper"].map((part) => c.kv(key(part))))),
+        card(t.choose, c.segment(key("local_mode"), MODES), hint(t.mode_hint), h("h3", {}, t.live), h("div", {}, ["zone_mode", "mode_source", "schedule_mode", "supply_airflow_setpoint", "extract_airflow_setpoint", "damper", "heat_power", "heat_energy"].map((part) => c.kv(key(part))))),
         card(t.airflows, this.settings([t.mode, t.supply, extract ? t.extract : null],
           (level) => [key(`supply_airflow_${level}`), extract ? key(`extract_airflow_${level}`) : null], c.raw(key("zone_mode")), 0)));
     })];
@@ -124,28 +127,66 @@ export class Views {
   // ── Trends ──────────────────────────────────────────────────────────────
   trends() {
     const { t } = this;
-    const zone = (n, cls) => ({ key: `zone_${n}_damper`, name: this.p.system.zones[n], cls });
-    return [this.section(t.last_day, "two", this.airflowChart(),
-      this.chart(t.pressure_chart, "Pa", [{ key: "supply_pressure", cls: "s-supply" }, { key: "supply_pressure_setpoint", cls: "s-target" }]),
-      this.chart(t.speed_chart, "%", [{ key: "supply_fan_speed", cls: "s-supply" }, { key: "extract_fan_speed_zone_2", cls: "s-extract" }, { key: "heating_output", cls: "s-heat" }], { digits: 1 }),
-      this.chart(t.damper_chart, "%", [zone(1, "s-zone1"), zone(2, "s-zone2")], { digits: 1 }),
-      this.temperatureChart())];
+    const { history } = this.p;
+    const { range } = history;
+    const zones = (part) => this.zones.map(([n, name]) => ({ key: `zone_${n}_${part}`, name, cls: `s-zone${n}` }));
+    const choice = h("div", { class: "ranges" }, h("div", { class: "segment" }, Object.keys(RANGES).map((key) => h("button", {
+      class: key === range ? "active" : "", "aria-pressed": String(key === range), onclick: () => history.choose(key) }, t.ranges[key]))));
+    return [choice, this.section(null, "two", this.airflowChart(range),
+      this.chart(t.pressure_chart, "Pa", [{ key: "supply_pressure", cls: "s-supply" }, { key: "supply_pressure_setpoint", cls: "s-target" }], {}, range),
+      this.chart(t.speed_chart, "%", [{ key: "supply_fan_speed", cls: "s-supply" }, { key: "extract_fan_speed_zone_2", cls: "s-extract" }, { key: "heating_output", cls: "s-heat" }], { digits: 1 }, range),
+      this.chart(t.damper_chart, "%", zones("damper").map((one, i) => ({ ...one, cls: `${one.cls}${i ? "" : " wide"}` })), { digits: 1 }, range),
+      this.temperatureChart(range),
+      this.chart(t.heat_chart, "W", zones("heat_power"), {}, range)),
+    this.section(t.heat_days, "two", this.heatChart(), this.heatTable())];
   }
 
-  chart(title, unit, series, options = {}) {
-    const drawn = lines(series.map((one) => ({ name: one.name ?? this.c.label(one.key), cls: one.cls, points: this.p.history.get(one.key) })),
-      { number: (v, d) => this.p.number(v, d), locale: this.p.locale, unit, ...options });
+  heatSeries() {
+    return this.zones.map(([n, name]) => ({ name, cls: `s-zone${n}`, points: this.p.history.get(`zone_${n}_heat_energy`, "heat") }));
+  }
+
+  heatChart() {
+    const drawn = bars(this.heatSeries(), { number: (v, d) => this.p.number(v, d), locale: this.p.locale, unit: "kWh", total: this.t.total });
+    return card(this.t.heat_chart_days, drawn ?? hint(this.t.no_history));
+  }
+
+  // Heat of today and the last week, with oil and costs once a price is set.
+  heatTable() {
+    const { t, p } = this;
+    const { oil_price: price, efficiency } = p.system;
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const week = new Date(midnight);
+    week.setDate(week.getDate() - 6);
+    const series = this.heatSeries();
+    const sum = (one, from) => (one.points ?? []).reduce((all, [time, value]) => (time >= from ? all + Math.max(0, value) : all), 0);
+    const today = series.map((one) => sum(one, midnight));
+    const seven = series.map((one) => sum(one, week.getTime()));
+    const add = (values) => values.reduce((a, b) => a + b, 0);
+    const row = (name, a, b) => h("tr", {}, h("td", {}, name), h("td", {}, a), h("td", {}, b));
+    const kwh = (value) => `${p.number(value, 1)} kWh`;
+    const litres = (value) => value / OIL / (efficiency / 100);
+    const money = (value) => new Intl.NumberFormat(p.locale, { style: "currency", currency: "EUR" }).format(litres(value) * price);
+    return card(t.heat_sum,
+      h("table", {}, h("thead", {}, h("tr", {}, ["", t.today, t.seven].map((text) => h("th", { scope: "col" }, text)))),
+        h("tbody", {}, series.map((one, i) => row(one.name, kwh(today[i]), kwh(seven[i]))), row(t.total, kwh(add(today)), kwh(add(seven))),
+          price ? [row(t.oil, `${p.number(litres(add(today)), 1)} l`, `${p.number(litres(add(seven)), 1)} l`), row(t.costs, money(add(today)), money(add(seven)))] : null)),
+      hint(t.heat_hint), hint(price ? t.price_hint(p.number(price, 2), p.number(efficiency, 0)) : t.no_price));
+  }
+
+  chart(title, unit, series, options = {}, range = "day") {
+    const drawn = lines(series.map((one) => ({ name: one.name ?? this.c.label(one.key), cls: one.cls, points: this.p.history.get(one.key, range) })),
+      { number: (v, d) => this.p.number(v, d), locale: this.p.locale, unit, days: RANGES[range], ...options });
     return card(title, drawn ?? hint(this.t.no_history));
   }
 
-  airflowChart() {
+  airflowChart(range) {
     return this.chart(this.t.airflow_chart, "m³/h", [
-      { key: "supply_airflow", cls: "s-supply" }, { key: "airflow_setpoint", cls: "s-target" }, { key: "extract_airflow_zone_2", cls: "s-extract" }]);
+      { key: "supply_airflow", cls: "s-supply" }, { key: "airflow_setpoint", cls: "s-target" }, { key: "extract_airflow_zone_2", cls: "s-extract" }], {}, range);
   }
 
-  temperatureChart() {
+  temperatureChart(range) {
     return this.chart(this.t.temperature_chart, "°C", [
-      { key: "supply_air_temperature", cls: "s-supply" }, { key: "extract_air_temperature", cls: "s-extract" }, { key: "outdoor_air_temperature", cls: "s-outdoor" }], { digits: 1, zero: false });
+      { key: "supply_air_temperature", cls: "s-supply" }, { key: "extract_air_temperature", cls: "s-extract" }, { key: "outdoor_air_temperature", cls: "s-outdoor" }], { digits: 1, zero: false }, range);
   }
 
   // ── Service ─────────────────────────────────────────────────────────────
@@ -156,8 +197,8 @@ export class Views {
     return [
       this.chips(),
       this.section(null, "two",
-        card(t.unit, list(["mode", "local_mode", "supply_fan", "extract_fan_zone_2", "extract_fan_zone_1", "heating", "heating_output", "cooling", "cooling_output", "heating_setpoint", "cooling_setpoint"]),
-          hint(`${t.version}: ${this.p.system.version}`)),
+        card(t.unit, list(["mode", "local_mode", "supply_fan", "extract_fan_zone_2", "extract_fan_zone_1", "heating", "heating_output", "heat_power", "heat_energy", "cooling", "cooling_output", "heating_setpoint", "cooling_setpoint"]),
+          hint(t.hood_hint), hint(`${t.version}: ${this.p.system.version}`)),
         card(t.temperatures, this.settings([t.mode, t.heat, t.cool], (level) => [`heating_${level}`, `cooling_${level}`], mode, 1), hint(t.shared_hint),
           hint(t.limits(c.format("supply_temperature_min", 1), c.format("supply_temperature_max", 1)))),
         card(t.pressures, this.table([t.mode, t.pressure], (level) => [`pressure_${level}`], mode, 0))),

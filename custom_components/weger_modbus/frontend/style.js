@@ -112,7 +112,7 @@ main { flex: 1; min-height: 0; position: relative; }
 .tip { position: absolute; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid var(--cm-div); border-radius: 8px; background: var(--cm-card); color: var(--cm-sub); font-size: 12px; white-space: nowrap; pointer-events: none; }
 .tip b { font-weight: 500; }
 .tip strong { color: var(--cm-text); }
-.plot .line.s-zone1 { stroke-width: 6; opacity: .45; }
+.plot .line.wide { stroke-width: 6; opacity: .45; }
 .s-supply { --sc: var(--s-supply); }
 .s-extract { --sc: var(--s-extract); }
 .s-outdoor { --sc: var(--s-outdoor); }
@@ -120,6 +120,9 @@ main { flex: 1; min-height: 0; position: relative; }
 .s-zone1 { --sc: var(--s-zone1); }
 .s-zone2 { --sc: var(--s-zone2); }
 .s-target { --sc: var(--cm-sub); }
+.s-none { --sc: transparent; }
+.ranges { display: flex; }
+.ranges .segment { flex: 0 1 340px; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper .lbl { flex: 1; min-width: 0; color: var(--cm-sub); }
 .stepper .val { min-width: 78px; text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }

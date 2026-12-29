@@ -49,26 +49,29 @@ class WegerEntity(CoordinatorEntity[WegerCoordinator]):
     _attr_has_entity_name = True
 
     def __init__(
-        self, coordinator: WegerCoordinator, key: str, point: Point | None = None
+        self,
+        coordinator: WegerCoordinator,
+        key: str,
+        point: Point | None = None,
+        zone: int | None = None,
     ) -> None:
-        """Initialize."""
+        """Initialize; a calculated value has no point but may have a zone."""
+        zone = point.zone if point else zone
         super().__init__(coordinator)
         self.key = key
         self._attr_unique_id = f"{coordinator.identity.serial}_{key}"
-        self._attr_translation_key = point.name_key if point else key
+        self._attr_translation_key = key.removeprefix(f"zone_{zone}_")
         self._attr_device_info = (
-            zone_info(coordinator, point.zone)
-            if point and point.zone
-            else device_info(coordinator)
+            zone_info(coordinator, zone) if zone else device_info(coordinator)
         )
         if point is None:
             return
         self._attr_entity_registry_enabled_default = point.enabled
         if point.diagnostic:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        for zone, name in zone_names(coordinator).items():
-            if point.zone is None and key.endswith(zone):
-                self._attr_translation_key = key.removesuffix(f"_{zone}") + "_of"
+        for suffix, name in zone_names(coordinator).items():
+            if point.zone is None and key.endswith(suffix):
+                self._attr_translation_key = key.removesuffix(f"_{suffix}") + "_of"
                 self._attr_translation_placeholders = {"zone": name}
 
     @property

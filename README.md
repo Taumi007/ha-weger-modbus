@@ -43,10 +43,9 @@ Erst „Nur lesen“ am Gerät der Anlage ausschalten. Dann lassen sich ändern:
   ein Fehler.
 - Die Anlage speichert Einstellungen dauerhaft. Temperaturen und Luftmengen
   deshalb nicht ständig durch Automationen ändern.
-- Standby und Nachtkühlung sind nicht wählbar, weil ihre Codes nicht belegt
-  sind. Druck und Zuluftgrenzen bleiben nur lesbar.
-- **Das Schreiben wurde noch nicht an einer echten Anlage erprobt.** Beim ersten
-  Mal am Display mitschauen.
+- Standby und Nachtkühlung sind nicht wählbar. Druck und Zuluftgrenzen bleiben nur lesbar.
+- **An einer echten Anlage erprobt ist bisher nur die Betriebsart einer Zone.**
+  Bei allem anderen beim ersten Mal am Display mitschauen.
 
 ## Warnung „Luftmenge viel zu hoch“
 
@@ -55,13 +54,29 @@ die Klappen der Zonen. Bewegen sie sich nicht, fördert er ein Vielfaches der
 Sollmenge. Der Sensor meldet ein Problem, wenn die Zuluft länger als zwei Minuten
 mehr als das 1,5-Fache der Summe aller Zonen-Sollwerte beträgt.
 
+## Wärme und Heizkosten
+
+`Wärmeleistung = 0,34 × Luftmenge × (Zuluft − Außenluft)`, solange die Heizung
+läuft. Daraus zählt die Integration die Wärme in kWh, für die Anlage und jede
+Zone.
+
+- Wie viel Luft in welche Zone geht, wird nicht gemessen. Die Wärme wird nach den
+  Sollmengen aufgeteilt.
+- Hat eine Anlage eine Wärmerückgewinnung zwischen den beiden Fühlern, ist deren
+  Wärme mitgezählt.
+- Mit Heizölpreis und Wirkungsgrad (Einstellungen der Integration) rechnet das
+  Panel in Liter und Euro um, mit 10 kWh je Liter und dem aktuellen Preis.
+
 ## Wie sicher sind die Werte?
 
 | Werte | Stand |
 | --- | --- |
 | Temperaturen, Betriebsart der Zonen, Schaltuhr, Sollmengen, Klappen, Drucksollwert | mit dem Display verglichen |
 | Luftmengen, Zuluftdruck, Drehzahlen, Heizleistung, Betriebsart der Anlage | reagieren im Testlauf passend, noch nicht mit dem Display verglichen |
-| Abluftventilator der Zone 1, Kühlung, Betriebsart Zonen | nur aus dem Aufbau abgeleitet, deshalb ausgeschaltet |
+| Kühlung, Betriebsart Zonen | nur aus dem Aufbau abgeleitet, deshalb ausgeschaltet |
+
+Beim Abluftventilator steht, was die Steuerung ausgibt. Ein Dunstabzug, der von
+Hand geschaltet wird, ist dort nicht zu sehen.
 
 Die Diagnosedaten enthalten alle Register mit ihrem Rohwert.
 Störmeldungen der Anlage sind noch nicht gefunden.

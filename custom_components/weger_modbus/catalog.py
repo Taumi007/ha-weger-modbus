@@ -41,7 +41,7 @@ MODES = {
     4: "night_cooling",
     5: "auto",
 }
-"""0, 1, 2 and 5 were seen; 3 and 4 follow the order on the display."""
+"""3 follows the order on the display, the others were seen."""
 
 SOURCES = {9: "panel", 12: "remote_switch", 14: "schedule"}
 """What decides about a mode, as in the bottom line of the display."""
@@ -256,6 +256,27 @@ class AirflowWatch:
         if self._since is None:
             self._since = now
         return now - self._since >= AIRFLOW_SECONDS
+
+
+AIR_HEAT = 0.34
+"""Wh that warm 1 m³ of air by 1 K."""
+
+
+def heat_power(values: Mapping[str, object]) -> dict[int, int]:
+    """Return the heat in W that the heater gives to the air of each zone.
+
+    Calculated from the airflow and the temperatures before and after the unit.
+    The air of a single zone is not measured, so the setpoints divide the heat.
+    """
+    wanted = total_setpoint(values)
+    if not values["heating"] or not wanted:
+        return dict.fromkeys(ZONES, 0)
+    rise = values["supply_air_temperature"] - values["outdoor_air_temperature"]  # type: ignore[operator]
+    total = max(0.0, AIR_HEAT * values["supply_airflow"] * rise)  # type: ignore[operator]
+    return {
+        z: round(total * values[f"zone_{z}_supply_airflow_setpoint"] / wanted)  # type: ignore[operator]
+        for z in ZONES
+    }
 
 
 def total_setpoint(values: Mapping[str, object]) -> int:

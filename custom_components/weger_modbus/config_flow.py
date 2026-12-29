@@ -24,10 +24,13 @@ from modbus_connection import ModbusError, ModbusExceptionError, ModbusTcpParams
 import voluptuous as vol
 
 from .const import (
+    CONF_EFFICIENCY,
     CONF_INTERVAL,
+    CONF_OIL_PRICE,
     CONF_UNIT_ID,
     CONF_ZONE_1,
     CONF_ZONE_2,
+    DEFAULT_EFFICIENCY,
     DEFAULT_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_UNIT_ID,
@@ -36,8 +39,12 @@ from .const import (
 from .coordinator import Identity, async_identify
 
 
-def _number(minimum: int, maximum: int, unit: str | None = None) -> NumberSelector:
-    config = NumberSelectorConfig(min=minimum, max=maximum, mode=NumberSelectorMode.BOX)
+def _number(
+    minimum: float, maximum: float, unit: str | None = None, step: float = 1
+) -> NumberSelector:
+    config = NumberSelectorConfig(
+        min=minimum, max=maximum, step=step, mode=NumberSelectorMode.BOX
+    )
     if unit:
         config["unit_of_measurement"] = unit
     return NumberSelector(config)
@@ -136,7 +143,7 @@ class WegerConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class WegerOptionsFlow(OptionsFlow):
-    """Names of the zones and polling."""
+    """Names of the zones, polling and the price of heating oil."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -146,7 +153,7 @@ class WegerOptionsFlow(OptionsFlow):
             data = dict(user_input)
             zones = _zones(data)
             return self.async_create_entry(
-                data={**zones, CONF_INTERVAL: int(data[CONF_INTERVAL])}
+                data={**data, **zones, CONF_INTERVAL: int(data[CONF_INTERVAL])}
             )
         schema = vol.Schema(
             {
@@ -154,6 +161,10 @@ class WegerOptionsFlow(OptionsFlow):
                 vol.Required(CONF_ZONE_2): TextSelector(),
                 vol.Required(CONF_INTERVAL, default=DEFAULT_INTERVAL): _number(
                     10, 600, "s"
+                ),
+                vol.Optional(CONF_OIL_PRICE): _number(0.01, 10, "€/l", 0.001),
+                vol.Optional(CONF_EFFICIENCY, default=DEFAULT_EFFICIENCY): _number(
+                    50, 110, "%"
                 ),
             }
         )

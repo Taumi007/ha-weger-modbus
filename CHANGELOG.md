@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Wärmeleistung (W) und Wärme (kWh) der Anlage und jeder Zone, berechnet aus
+  Luftmenge und Erwärmung der Luft.
+- Panel, Tab „Verlauf“: Zeitraum 24 Stunden, 7 oder 30 Tage, Wärmeleistung je
+  Zone, Wärme je Tag und der Verbrauch von heute und den letzten 7 Tagen.
+- Mit einem Heizölpreis in den Einstellungen zeigt das Panel auch Liter und
+  Kosten.
+- Hinweis beim Abluftventilator: Ein von Hand geschalteter Dunstabzug ist für
+  die Steuerung nicht zu sehen.
+
 ## 0.1.0-beta.3
 
 - Übersicht mit Schema der Anlage wie am Display, zusätzlich mit den

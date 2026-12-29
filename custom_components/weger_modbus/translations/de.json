@@ -44,7 +44,13 @@
         "data": {
           "zone_1": "Name der Zone 1",
           "zone_2": "Name der Zone 2",
-          "interval": "Abfrage alle"
+          "interval": "Abfrage alle",
+          "oil_price": "Heizölpreis",
+          "efficiency": "Wirkungsgrad der Heizung"
+        },
+        "data_description": {
+          "oil_price": "Freiwillig. Das Panel zeigt dann auch die Kosten.",
+          "efficiency": "Wie viel der Energie im Öl als Wärme in der Lüftung ankommt. 90 % ist ein Schätzwert."
         }
       }
     }
@@ -272,6 +278,12 @@
       },
       "airflow_setpoint": {
         "name": "Luftmenge Zuluft Soll"
+      },
+      "heat_power": {
+        "name": "Wärmeleistung"
+      },
+      "heat_energy": {
+        "name": "Wärme"
       }
     }
   },

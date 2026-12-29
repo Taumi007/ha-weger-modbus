@@ -15,7 +15,11 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from modbus_connection import ModbusConnectionError, ModbusExceptionError
 from modbus_connection.mock import MockModbusUnit
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, mock_restore_cache
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    mock_restore_cache,
+    mock_restore_cache_with_extra_data,
+)
 
 from custom_components.weger_modbus.catalog import POINTS
 from custom_components.weger_modbus.const import DOMAIN
@@ -102,7 +106,7 @@ async def test_registry(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert zone.name == "Restaurant"
     assert zone.parent_device_id == main.id
     items = er.async_entries_for_config_entry(er.async_get(hass), loaded.entry_id)
-    assert len(items) == len(POINTS) + 6
+    assert len(items) == len(POINTS) + 12
     disabled = {i.unique_id for i in items if i.disabled}
     assert "12345_cooling_output" in disabled
     names = {i.unique_id: i.original_name for i in items}
@@ -173,10 +177,13 @@ async def test_options_and_reconfigure(
     """Names, interval and address can be changed."""
     result = await hass.config_entries.options.async_init(loaded.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"zone_1": "Küche", "zone_2": "Saal", "interval": 60}
+        result["flow_id"],
+        {"zone_1": "Küche", "zone_2": "Saal", "interval": 60, "oil_price": 1.05},
     )
     await hass.async_block_till_done()
     assert loaded.options["zone_2"] == "Saal"
+    assert loaded.options["oil_price"] == 1.05
+    assert loaded.options["efficiency"] == 90
     assert loaded.runtime_data.update_interval.total_seconds() == 60
 
     result = await loaded.start_reconfigure_flow(hass)
@@ -377,3 +384,46 @@ async def test_settings_were_sensors(
         (DOMAIN, "12345_zone_2"), entry.entry_id
     )
     assert zone.id == old.id
+
+
+async def test_heat(
+    hass: HomeAssistant, unit: MockModbusUnit, entry: MockConfigEntry
+) -> None:
+    """The heat of the air: power, and energy that continues after a restart."""
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "12345_zone_2_heat_energy", suggested_object_id="heat"
+    )
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State("sensor.heat", "100"),
+                {"native_value": 100.0, "native_unit_of_measurement": "kWh"},
+            )
+        ],
+    )
+    entry.add_to_hass(hass)
+    unit.input.update({**ECO, 31: 218, 202: 6000, 2099: 4800})
+    with (
+        patch(f"custom_components.{DOMAIN}.sensor.time.monotonic") as clock,
+    ):
+        clock.return_value = 0
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert state(hass, "heat_power") == "20400"  # 6000 m³/h warmed by 10 K
+        assert state(hass, "zone_1_heat_power") == "15300"
+        assert state(hass, "zone_2_heat_power") == "5100"
+        assert state(hass, "zone_2_heat_energy") == "100.0"
+        clock.return_value = 180
+        await entry.runtime_data.async_refresh()
+        assert state(hass, "zone_2_heat_energy") == "100.255"
+        assert state(hass, "heat_energy") == "1.02"
+        # Nobody knows what happened in a long gap.
+        clock.return_value = 9000
+        await entry.runtime_data.async_refresh()
+        assert state(hass, "heat_energy") == "1.02"
+        unit.input[505] = 32768
+        clock.return_value = 9030
+        await entry.runtime_data.async_refresh()
+        assert state(hass, "heat_power") == "0"
+        assert float(state(hass, "heat_energy")) == pytest.approx(1.105)
