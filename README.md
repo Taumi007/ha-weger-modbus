@@ -62,8 +62,11 @@ Zone.
 
 - Wie viel Luft in welche Zone geht, wird nicht gemessen. Die Wärme wird nach den
   Sollmengen aufgeteilt.
-- Hat eine Anlage eine Wärmerückgewinnung zwischen den beiden Fühlern, ist deren
-  Wärme mitgezählt.
+- Gezählt wird die ganze Erwärmung zwischen den beiden Fühlern, nicht nur die vom
+  Brenner. An der AL66 war die Zuluft auch bei ausgefallenem Brenner gut 8 K
+  wärmer als die Außenluft. Warum, ist noch offen, zum Beispiel
+  Wärmerückgewinnung oder Restwärme. Wärme, Liter und Kosten sind deshalb eher zu
+  hoch.
 - Mit Heizölpreis und Wirkungsgrad (Einstellungen der Integration) rechnet das
   Panel in Liter und Euro um, mit 10 kWh je Liter und dem aktuellen Preis.
 

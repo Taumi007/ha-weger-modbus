@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Panel, Anlagenbild: Wärmeleistung in kW unter der Heizung, Zulufttemperatur
+  mit Rahmen.
+- Hinweis, dass die berechnete Wärme auch Wärme enthält, die nicht vom Brenner
+  kommt.
+
 ## 0.1.0-beta.4
 
 - Wärmeleistung (W) und Wärme (kWh) der Anlage und jeder Zone, berechnet aus

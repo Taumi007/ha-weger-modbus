@@ -16,8 +16,8 @@ const WIDE = {
     2: { box: [600, 44, 280, 112], fan: [730, 100, 40], filter: [830, 100], louver: [636, 100], ends: [[530, 100], [972, 100]], speed: [676, 176], flow: [784, 176], temp: [926, 176] },
   },
   box: [330, 262, 560, 140], fan: [410, 332, 50], cooler: [540, 332], heater: [635, 332], filter: [740, 332], inlet: [[820, 196], [820, 262]], louver: [820, 232],
-  outlet: [[330, 332], [262, 332]], outdoor: [910, 226, 164], supply: [262, 214, 150],
-  flow: [410, 424, 132, 24], speed: [370, 454], pressure: [450, 454], heat: [635, 424], cool: [540, 424],
+  outlet: [[330, 332], [262, 332]], outdoor: [910, 226, 164], supply: [262, 232, 130],
+  flow: [410, 424, 132, 24], speed: [370, 454], pressure: [450, 454], heat: [635, 424], power: [635, 454], cool: [540, 424],
   rooms: { 1: [6, 236, 146, 78], 2: [6, 350, 146, 78] },
   dampers: { 1: [206, 275, 0, 206, 315], 2: [206, 389, 0, 206, 429] },
   ducts: (zone) => [[262, 332], [262, zone === "1" ? 275 : 389], [152, zone === "1" ? 275 : 389]],
@@ -33,8 +33,8 @@ const TALL = {
     2: { box: [84, 184, 232, 84], fan: [200, 226, 30], filter: [282, 226], louver: [112, 226], ends: [[8, 226], [392, 226]], speed: [110, 286], flow: [212, 286], temp: [330, 286] },
   },
   box: [12, 384, 376, 104], fan: [102, 436, 38], cooler: [186, 436], heater: [246, 436], filter: [302, 436], inlet: [[352, 328], [352, 384]], louver: [352, 356],
-  outlet: [[34, 488], [34, 594]], outdoor: [246, 350, 158], supply: [226, 562, 150],
-  flow: [121, 510, 124, 24], speed: [96, 538], pressure: [174, 538], heat: [290, 508], cool: [218, 508],
+  outlet: [[34, 488], [34, 594]], outdoor: [246, 350, 158], supply: [226, 562, 130],
+  flow: [121, 510, 124, 24], speed: [96, 538], pressure: [174, 538], heat: [290, 508], power: [290, 536], cool: [218, 508],
   rooms: { 1: [4, 688, 190, 80], 2: [206, 688, 190, 80] },
   dampers: { 1: [99, 644, 90, 158, 644], 2: [301, 644, 90, 360, 644] },
   ducts: (zone) => (zone === "1" ? [[34, 488], [34, 594], [99, 594], [99, 688]] : [[34, 488], [34, 594], [301, 594], [301, 688]]),
@@ -161,10 +161,11 @@ export class Scheme {
             e.temp ? this.chip(e.temp, "extract_air_temperature", 1, { w: 78 }) : null];
         }),
         this.chip(L.outdoor, "outdoor_air_temperature", 1, { w: L.outdoor[2], label: t.outdoor, cls: "plain" }),
-        this.chip(L.supply, "supply_air_temperature", 1, { w: L.supply[2], label: t.supply, cls: "plain" }),
+        this.chip(L.supply, "supply_air_temperature", 1, { w: L.supply[2], label: t.supply }),
         this.chip(L.flow, "supply_airflow", 0, { w: L.flow[2], cls: "strong", state: () => (this.c.on("airflow_problem") ? "bad" : "") }),
         this.chip(L.speed, "supply_fan_speed", 1, { w: 74 }), this.chip(L.pressure, "supply_pressure", 0, { w: 74 }),
         this.chip(L.heat, "heating_output", 1, { w: 74, state: () => (this.c.on("heating") ? "heat" : "") }),
+        this.c.id("heat_power") ? this.chip(L.power, "heat_power", 1, { w: 74, kilo: true, state: () => (this.c.value("heat_power") > 0 ? "heat" : "") }) : null,
         this.chip(L.cool, "cooling_output", 1, { w: L === TALL ? 62 : 74, state: () => (this.c.value("cooling_output") > 0 ? "cool" : "") }),
         zones.map((zone) => [this.room(zone), this.chip(L.dampers[zone].slice(3), `zone_${zone}_damper`, 1, { w: 70, state: () => (this.p.views.leaks(zone) ? "warn" : "") })])));
     this.streams = {
@@ -178,13 +179,14 @@ export class Scheme {
   }
 
   // A value that opens its details.
-  chip([x, y], key, digits, { w, label = "", cls = "", state = () => "" }) {
+  chip([x, y], key, digits, { w, label = "", cls = "", kilo = false, state = () => "" }) {
     const height = cls === "strong" ? 26 : 22;
     const text = s("text", { x, y: y + (cls === "strong" ? 6 : 5), "text-anchor": "middle" });
     const el = this.button(`chipv ${cls}`, () => moreInfo(this.p, this.c.id(key)),
       s("rect", { x: x - w / 2, y: y - height / 2, width: w, height, rx: height / 2 }), text);
     this.updates.push(() => {
-      const value = this.c.format(key, digits);
+      const watts = kilo ? this.c.value(key) : null;
+      const value = watts === null ? this.c.format(key, digits) : `${this.p.number(watts / 1000, digits)} kW`;
       text.replaceChildren(...(label ? [s("tspan", { class: "lb" }, `${label} `)] : []), value);
       el.setAttribute("class", `chipv ${cls} ${state()}`);
       el.setAttribute("aria-label", `${this.c.label(key)}: ${value}`);
